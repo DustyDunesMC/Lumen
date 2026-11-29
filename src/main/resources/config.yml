@@ -236,6 +236,12 @@ screens:
   # A connection whose packets another plugin reads or rewrites on their way out (ViaVersion, ProtocolLib,
   # PacketEvents) still gets packets as before, so that plugin sees them; the log says so once.
   shared-compression: true
+  # Dithering, used when a picture is turned into map colours. On, a colour that falls between two of the
+  # levels a map can show is drawn as a fine, regular dot pattern of both, so gradients look smooth. Off,
+  # every pixel takes the nearest level: flat colours come out perfectly flat, but gradients show steps
+  # (bands), and a colour can come out slightly lighter or darker than the page asks for. Read at start
+  # (changing it needs a restart).
+  dither: true
 
 # Threads for everything that burns CPU off the server thread: drawing pages (and the pictures of any plugin
 # built on this one), converting pictures to map colours and encoding them. All of it shares this one pool,

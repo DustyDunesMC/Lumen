@@ -22,6 +22,9 @@ import java.util.function.IntUnaryOperator;
  * <p><b>PLAIN</b> (vanilla clients): the nearest real map colour through a 32×32×32 lookup, with
  * ordered dithering.
  *
+ * <p>Both dither by default (HI its luma, PLAIN its colour) on a fixed 4×4 cell, so a gradient does not band.
+ * Without dithering every pixel takes the nearest level or colour: flat areas come out flat, gradients in steps.
+ *
  * <p><b>Transparency.</b> Map colours 0 to 3 are the client's only transparent ones (alpha 0, all four
  * alike): through an invisible frame the world behind shows. A picture marks a transparent pixel with
  * the YCbCr bytes (0, 0, 0) ({@link #isClear}), which no RGB colour converts to (Cb only reaches 0 at pure
@@ -48,9 +51,17 @@ public final class Palette {
     private final int[] lumaRow = new int[16 * 256];
     /** 64-level chroma for the sum of four Cb (or Cr) bytes; 32 is exactly neutral, so greys stay grey. */
     private final int[] chromaLevel = new int[4 * 255 + 1];
+    /** Whether PLAIN dithers; HI's dither is in {@link #lumaRow}. */
+    private final boolean dither;
 
     /** [colorOf] is the client's map colour table: packed id to ARGB, as {@code MapColor.getColorFromPackedId}. */
     public Palette(IntUnaryOperator colorOf) {
+        this(colorOf, true);
+    }
+
+    /** As {@link #Palette(IntUnaryOperator)}; without [dither], each pixel takes the nearest level or colour. */
+    public Palette(IntUnaryOperator colorOf, boolean dither) {
+        this.dither = dither;
         Map<Integer, Integer> distinct = new LinkedHashMap<>();
         List<Integer> opaque = new ArrayList<>();
         for (int id = 4; id < 256; id++) {
@@ -97,8 +108,8 @@ public final class Palette {
             plainLut[(r << 10) | (g << 5) | b] = (byte) best;
         }
         for (int k = 0; k < lumaRow.length; k++) {
-            float dither = (BAYER[k >> 8] + 0.5f) / 16f - 0.5f;
-            int level = Math.round((k & 255) / 255f * (LUMA_LEVELS - 1) + dither);
+            float offset = dither ? (BAYER[k >> 8] + 0.5f) / 16f - 0.5f : 0f;
+            int level = Math.round((k & 255) / 255f * (LUMA_LEVELS - 1) + offset);
             lumaRow[k] = Math.max(0, Math.min(LUMA_LEVELS - 1, level)) * DIGITS;
         }
         for (int sum = 0; sum < chromaLevel.length; sum++) {
@@ -312,7 +323,7 @@ public final class Palette {
                 int cb = (ycc[i + 1] & 255) - 128;
                 int cr = (ycc[i + 2] & 255) - 128;
                 i += 3;
-                int d = BAYER[(y & 3) * 4 + (x & 3)] / 2 - 4; // ±4 in 0..255, enough to break banding
+                int d = dither ? BAYER[(y & 3) * 4 + (x & 3)] / 2 - 4 : 0; // ±4 in 0..255, enough to break banding
                 int r = clamp(yy + ((91881 * cr) >> 16) + d) >> 3;
                 int g = clamp(yy - ((22554 * cb + 46802 * cr) >> 16) + d) >> 3;
                 int b = clamp(yy + ((116130 * cb) >> 16) + d) >> 3;

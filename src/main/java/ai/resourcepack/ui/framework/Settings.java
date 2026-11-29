@@ -22,6 +22,8 @@ public final class Settings {
     public final double reach;
     /** Compress each map patch once for every player who can take the same bytes, rather than once per player. */
     public final boolean sharedCompression;
+    /** Dither pictures into map colours (smooth gradients, a fine dot pattern on some flat colours), or take the nearest. */
+    public final boolean dither;
     public final int defaultFov;
     /**
      * How far a view's pointer moves per mouse count, as a multiple of a desktop pointer at Windows' default
@@ -66,6 +68,7 @@ public final class Settings {
         viewDistance = c.getDouble("screens.view-distance", 48);
         reach = c.getDouble("screens.reach", 8);
         sharedCompression = c.getBoolean("screens.shared-compression", true);
+        dither = c.getBoolean("screens.dither", true);
         defaultFov = c.getInt("views.default-fov", 70);
         pointerSpeed = Math.max(0.05, c.getDouble("views.pointer-speed", 1.0));
         clientPointer = c.getBoolean("views.client-pointer", true);
