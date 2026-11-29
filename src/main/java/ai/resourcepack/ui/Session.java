@@ -1014,6 +1014,7 @@ public final class Session {
                 // go out with this drawing.
                 canvas.transparency(f.page().overlay());
                 canvas.builderMark(plugin.builderMark(f.page()));
+                canvas.dither(f.page().dither(canvas.ditherByDefault()));
                 canvas.tint(f.page().overlayTint());
                 // A script's canvases are laid over every picture of its page before it reaches the screen (Script.over),
                 // under the lock its own frames are drawn under. Null, and none of this, for any page without a script.
