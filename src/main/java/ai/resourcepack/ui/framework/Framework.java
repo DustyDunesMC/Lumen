@@ -115,7 +115,7 @@ public final class Framework implements UIFramework, Listener {
             plugin.getLogger().log(Level.SEVERE, "This server is not one MC GUI can drive (Spigot or Paper 1.21.11 or newer is needed): " + e, e);
             return false;
         }
-        palette = new Palette(nms::mapColor);
+        palette = new Palette(nms::mapColor, settings.dither);
         try {
             // Other plugins' packs that replace the text shader, as they lie on disk now (their last start's): one is
             // merged into ours so both draw (ForeignShaders).
