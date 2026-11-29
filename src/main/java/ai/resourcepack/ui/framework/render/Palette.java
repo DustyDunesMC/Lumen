@@ -24,6 +24,8 @@ import java.util.function.IntUnaryOperator;
  *
  * <p>Both dither by default (HI its luma, PLAIN its colour) on a fixed 4×4 cell, so a gradient does not band.
  * Without dithering every pixel takes the nearest level or colour: flat areas come out flat, gradients in steps.
+ * The palette's own setting ({@link #dither()}, the server's {@code screens.dither}) is the default; a canvas may
+ * choose otherwise for its own tiles.
  *
  * <p><b>Transparency.</b> Map colours 0 to 3 are the client's only transparent ones (alpha 0, all four
  * alike): through an invisible frame the world behind shows. A picture marks a transparent pixel with
@@ -49,9 +51,11 @@ public final class Palette {
     private final byte[] plainLut = new byte[32 * 32 * 32];
     /** Luma level (times DIGITS) for each Bayer cell (16) and Y byte (256), dither included. */
     private final int[] lumaRow = new int[16 * 256];
+    /** As {@link #lumaRow} without the dither: the nearest level, the same in every cell. */
+    private final int[] lumaNearest = new int[16 * 256];
     /** 64-level chroma for the sum of four Cb (or Cr) bytes; 32 is exactly neutral, so greys stay grey. */
     private final int[] chromaLevel = new int[4 * 255 + 1];
-    /** Whether PLAIN dithers; HI's dither is in {@link #lumaRow}. */
+    /** What a canvas dithers by default ({@link #dither()}). */
     private final boolean dither;
 
     /** [colorOf] is the client's map colour table: packed id to ARGB, as {@code MapColor.getColorFromPackedId}. */
@@ -59,7 +63,7 @@ public final class Palette {
         this(colorOf, true);
     }
 
-    /** As {@link #Palette(IntUnaryOperator)}; without [dither], each pixel takes the nearest level or colour. */
+    /** As {@link #Palette(IntUnaryOperator)}; without [dither], a canvas takes the nearest level or colour by default. */
     public Palette(IntUnaryOperator colorOf, boolean dither) {
         this.dither = dither;
         Map<Integer, Integer> distinct = new LinkedHashMap<>();
@@ -108,13 +112,20 @@ public final class Palette {
             plainLut[(r << 10) | (g << 5) | b] = (byte) best;
         }
         for (int k = 0; k < lumaRow.length; k++) {
-            float offset = dither ? (BAYER[k >> 8] + 0.5f) / 16f - 0.5f : 0f;
+            float offset = (BAYER[k >> 8] + 0.5f) / 16f - 0.5f;
             int level = Math.round((k & 255) / 255f * (LUMA_LEVELS - 1) + offset);
             lumaRow[k] = Math.max(0, Math.min(LUMA_LEVELS - 1, level)) * DIGITS;
+            int nearest = Math.round((k & 255) / 255f * (LUMA_LEVELS - 1));
+            lumaNearest[k] = Math.max(0, Math.min(LUMA_LEVELS - 1, nearest)) * DIGITS;
         }
         for (int sum = 0; sum < chromaLevel.length; sum++) {
             chromaLevel[sum] = Math.max(0, Math.min(63, Math.round((sum / 4f - 128f) / 255f * 63) + 32));
         }
+    }
+
+    /** Whether pictures are dithered unless their canvas says otherwise: the server's {@code screens.dither}. */
+    public boolean dither() {
+        return dither;
     }
 
     /** {@link #encodeHi}'s bounds of a map with no opaque block, and of a map that is all opaque. */
@@ -133,6 +144,12 @@ public final class Palette {
      * opaque blocks ({@link #boundsOf}; {@link #NO_BOUNDS} if none, {@link #FULL_BOUNDS} without [clear]).
      */
     public int encodeHi(byte[] ycc, int stride, int ox, int oy, byte[] out, boolean clear) {
+        return encodeHi(ycc, stride, ox, oy, out, clear, dither);
+    }
+
+    /** As {@link #encodeHi(byte[], int, int, int, byte[], boolean)}, dithered or not as [dither] says. */
+    public int encodeHi(byte[] ycc, int stride, int ox, int oy, byte[] out, boolean clear, boolean dither) {
+        int[] lumaRow = dither ? this.lumaRow : lumaNearest;
         int bx0 = 64, by0 = 64, bx1 = -1, by1 = -1;
         for (int by = 0; by < 128; by += 2) {
             int r0 = ((oy + by) * stride + ox) * 3;
@@ -311,6 +328,11 @@ public final class Palette {
 
     /** As {@link #encodeHi}, in plain colours, one pixel at a time: a transparent pixel is the transparent colour. */
     public void encodePlain(byte[] ycc, int stride, int ox, int oy, byte[] out, boolean clear) {
+        encodePlain(ycc, stride, ox, oy, out, clear, dither);
+    }
+
+    /** As {@link #encodePlain(byte[], int, int, int, byte[], boolean)}, dithered or not as [dither] says. */
+    public void encodePlain(byte[] ycc, int stride, int ox, int oy, byte[] out, boolean clear, boolean dither) {
         for (int y = 0; y < 128; y++) {
             int i = ((oy + y) * stride + ox) * 3;
             for (int x = 0; x < 128; x++) {

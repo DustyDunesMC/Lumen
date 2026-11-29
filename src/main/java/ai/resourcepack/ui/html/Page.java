@@ -811,6 +811,28 @@ public final class Page implements Resources {
         return g != null && g.toLowerCase(java.util.Locale.ROOT).contains("mcgui.dev");
     }
 
+    /**
+     * What {@code <meta name="ui:dither" content="...">} says: false for {@code off} (or {@code none}, {@code false},
+     * {@code no}), true for {@code on} (or {@code true}, {@code yes}), null without the meta or for anything else, when
+     * the server's {@code screens.dither} decides. Off, every pixel of the page takes the nearest shade a map can show
+     * instead of a fine 4×4 pattern of two, so flat colours come out flat and gradients in steps.
+     */
+    public Boolean dither() {
+        String content = meta("ui:dither");
+        if (content == null) return null;
+        return switch (content.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "off", "none", "false", "no" -> Boolean.FALSE;
+            case "on", "true", "yes" -> Boolean.TRUE;
+            default -> null;
+        };
+    }
+
+    /** {@link #dither()}, or [fallback] when the page leaves it to the server. */
+    public boolean dither(boolean fallback) {
+        Boolean d = dither();
+        return d == null ? fallback : d;
+    }
+
     /** What {@code <meta name="ui:overlay">} says (see {@link #overlay()}); [on] false for a page without it. */
     private record Overlay(boolean on, int tint, boolean blur) {}
 

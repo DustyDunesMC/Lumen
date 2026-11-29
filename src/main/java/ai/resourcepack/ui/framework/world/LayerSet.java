@@ -109,7 +109,7 @@ final class LayerSet implements HoverLayers {
     }
 
     /** What a layer's pixels are kept under in {@link #KEPT}: its place, the views' size, and two hashes of its pixels. */
-    private record Pixels(Palette palette, int cols, int rows, int x, int y, int w, int h, long a, long b) {}
+    private record Pixels(Palette palette, int cols, int rows, int x, int y, int w, int h, boolean dither, long a, long b) {}
 
     /**
      * Layers worked out lately, by their pixels, for every view: at most {@link #KEPT_BYTES} of maps, the least recently
@@ -127,9 +127,14 @@ final class LayerSet implements HoverLayers {
 
     @Override
     public Layer prepare(int[] argb, int x, int y, int w, int h, BooleanSupplier stop) {
+        return prepare(argb, x, y, w, h, palette.dither(), stop);
+    }
+
+    @Override
+    public Layer prepare(int[] argb, int x, int y, int w, int h, boolean dither, BooleanSupplier stop) {
         int x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(cols * 128, x + w), y1 = Math.min(rows * 128, y + h);
         if (x1 <= x0 || y1 <= y0) return new Prepared(cols, rows, new int[0][], new byte[0][]);
-        Pixels key = pixels(palette, cols, rows, argb, x, y, w, h);
+        Pixels key = pixels(palette, cols, rows, argb, x, y, w, h, dither);
         synchronized (KEPT) {
             Prepared kept = KEPT.get(key);
             if (kept != null) return kept;
@@ -150,7 +155,7 @@ final class LayerSet implements HoverLayers {
                 }
             }
             tiles[k] = new byte[Canvas.TILE];
-            palette.encodeHi(ycc, 128, 0, 0, tiles[k], true);
+            palette.encodeHi(ycc, 128, 0, 0, tiles[k], true, dither);
         }
         Prepared made = new Prepared(cols, rows, places.toArray(new int[0][]), tiles);
         synchronized (KEPT) {
@@ -164,14 +169,14 @@ final class LayerSet implements HoverLayers {
     }
 
     /** [argb]'s key in {@link #KEPT}: two 64-bit hashes of its pixels, with different mixes, so two that differ never meet. */
-    private static Pixels pixels(Palette palette, int cols, int rows, int[] argb, int x, int y, int w, int h) {
+    private static Pixels pixels(Palette palette, int cols, int rows, int[] argb, int x, int y, int w, int h, boolean dither) {
         long a = 0x9E3779B97F4A7C15L, b = 0xC2B2AE3D27D4EB4FL;
         for (int p : argb) {
             a = (a ^ p) * 0xFF51AFD7ED558CCDL;
             a ^= a >>> 29;
             b = Long.rotateLeft(b + p * 0x165667B19E3779F9L, 31) * 0x85EBCA77C2B2AE63L;
         }
-        return new Pixels(palette, cols, rows, x, y, w, h, a, b);
+        return new Pixels(palette, cols, rows, x, y, w, h, dither, a, b);
     }
 
     /** Layers kept for every view, and their bytes (tests). */

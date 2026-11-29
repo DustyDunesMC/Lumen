@@ -517,6 +517,7 @@ public final class MCGUIPlugin extends JavaPlugin {
                     var canvas = UIFramework.get().canvas(size[0], size[1]);
                     canvas.transparency(page.overlay());
                     canvas.builderMark(builderMark(page));
+                    canvas.dither(page.dither(canvas.ditherByDefault()));
                     canvas.tint(page.overlayTint());
                     canvas.draw(frame.image(), 0, 0);
                     picture = FirstPictures.Picture.of(key, frame, canvas, motion);

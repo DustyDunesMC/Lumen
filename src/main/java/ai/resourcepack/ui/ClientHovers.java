@@ -230,7 +230,7 @@ final class ClientHovers {
         Maps maps = found == null ? null : found.maps;
         // Worked out by a session whose layers take fewer maps, it may lack the layer this one can take.
         if (where.fits && (maps == null || maps.layer == null && maps.count > 0 && maps.count <= layers.capacity() / 2)) {
-            maps = maps(img, r.prepared(), stop);
+            maps = maps(img, r.prepared(), f.page().dither(), stop);
             if (maps == null) return null;
             WORKED_OUT.incrementAndGet();
         } else if (found != null) {
@@ -276,15 +276,19 @@ final class ClientHovers {
         return box(out, f.scale(), cw, ch);
     }
 
-    /** [p]'s layer over [img]: its maps worked out and, if it may be armed, prepared; null if [stop] said to stop first. */
-    private Maps maps(BufferedImage img, Repaint.Prepared p, BooleanSupplier stop) {
+    /**
+     * [p]'s layer over [img]: its maps worked out and, if it may be armed, prepared, dithered as its page says ([dither],
+     * null for the server's default); null if [stop] said to stop first.
+     */
+    private Maps maps(BufferedImage img, Repaint.Prepared p, Boolean dither, BooleanSupplier stop) {
         int[] place = new int[4];
         int[] layer = layerPixels(img, p, place);
         if (layer == null) return new Maps(0, null);
         int count = layers.mapsFor(layer, place[0], place[1], place[2], place[3]);
         if (count == 0) return new Maps(-1, null);
         if (count > layers.capacity() / 2) return new Maps(count, null);
-        HoverLayers.Layer made = layers.prepare(layer, place[0], place[1], place[2], place[3], stop);
+        HoverLayers.Layer made = dither == null ? layers.prepare(layer, place[0], place[1], place[2], place[3], stop)
+                : layers.prepare(layer, place[0], place[1], place[2], place[3], dither, stop);
         return made == null ? null : new Maps(count, made);
     }
 

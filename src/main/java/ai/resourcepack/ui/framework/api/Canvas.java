@@ -70,6 +70,8 @@ public final class Canvas {
     private volatile boolean builderMark;
     /** Tiles are shared with every canvas that has a tile of the same colours (see {@link #shareAlike(boolean)}). */
     private volatile boolean alike;
+    /** Later drawings are dithered into map colours (see {@link #dither(boolean)}). */
+    private volatile boolean dither;
     /**
      * What a view lays over the world where the picture is transparent (ARGB; see {@link #tint(int)}): as published,
      * always written just before [tiles], so whoever reads [tiles] first sees the tint that came with them.
@@ -89,6 +91,7 @@ public final class Canvas {
         this.published = published;
         if (cols < 1 || rows < 1 || cols * rows > 1024) throw new IllegalArgumentException("A canvas is 1 to 1024 maps");
         this.palette = palette;
+        this.dither = palette.dither();
         this.cols = cols;
         this.rows = rows;
         this.width = cols * 128;
@@ -114,7 +117,7 @@ public final class Canvas {
     private static Tile blank(Palette palette, int cols, int rows) {
         return BLANK.computeIfAbsent(palette, p -> new ConcurrentHashMap<>()).computeIfAbsent(cols << 16 | rows, k -> {
             byte[] h = new byte[TILE];
-            return new Tile(h, palette.encodeHi(BLACK, 128, 0, 0, h, false));
+            return new Tile(h, palette.encodeHi(BLACK, 128, 0, 0, h, false), palette.dither());
         });
     }
 
@@ -143,6 +146,7 @@ public final class Canvas {
         this.transparent = from.transparent;
         this.builderMark = from.builderMark;
         this.alike = from.alike;
+        this.dither = from.dither;
         this.tint = from.tint;
         this.nextTint = from.tint;
     }
@@ -237,6 +241,26 @@ public final class Canvas {
      */
     public void shareAlike(boolean on) {
         alike = on;
+    }
+
+    /**
+     * Whether later drawings are dithered into map colours. On, a colour between two of the shades a map can show is
+     * drawn as a fine, regular 4×4 pattern of both, so gradients look smooth; off, every pixel takes the nearest shade,
+     * so flat colours come out flat and gradients in steps. A new canvas starts with the server's
+     * {@code screens.dither} ({@link #ditherByDefault()}). Tiles already drawn keep theirs until they are drawn again.
+     */
+    public void dither(boolean on) {
+        dither = on;
+    }
+
+    /** Whether later drawings are dithered (see {@link #dither(boolean)}). */
+    public boolean dither() {
+        return dither;
+    }
+
+    /** The server's {@code screens.dither}: what a new canvas starts with. */
+    public boolean ditherByDefault() {
+        return palette.dither();
     }
 
     public boolean transparency() {
@@ -367,7 +391,7 @@ public final class Canvas {
     public void put(Map<Integer, byte[]> given) {
         if (given.isEmpty()) return;
         Tile[] next = tiles.clone();
-        for (Map.Entry<Integer, byte[]> e : given.entrySet()) next[e.getKey()] = new Tile(e.getValue(), Palette.FULL_BOUNDS);
+        for (Map.Entry<Integer, byte[]> e : given.entrySet()) next[e.getKey()] = new Tile(e.getValue(), Palette.FULL_BOUNDS, dither);
         tiles = next;
         version++;
         published.run();
@@ -613,17 +637,20 @@ public final class Canvas {
         final int bounds;
         /** The colours it was encoded from, if it is shared by its colours ({@link #shareAlike}): never changed. Else null. */
         final byte[] ycc;
+        /** Whether it was dithered, as is what is made from it (PLAIN). */
+        final boolean dither;
         private byte[] plain, tiled;
         private int tiledAt = -1, tiledTint;
 
-        Tile(byte[] hi, int bounds) {
-            this(hi, bounds, null);
+        Tile(byte[] hi, int bounds, boolean dither) {
+            this(hi, bounds, null, dither);
         }
 
-        Tile(byte[] hi, int bounds, byte[] ycc) {
+        Tile(byte[] hi, int bounds, byte[] ycc, boolean dither) {
             this.hi = hi;
             this.bounds = bounds;
             this.ycc = ycc;
+            this.dither = dither;
         }
 
         /**
@@ -649,14 +676,14 @@ public final class Canvas {
             byte[] out = new byte[TILE];
             if (ycc != null) {
                 // Its own colours, which never change.
-                canvas.palette.encodePlain(ycc, 128, 0, 0, out, canvas.transparent);
+                canvas.palette.encodePlain(ycc, 128, 0, 0, out, canvas.transparent, dither);
                 synchronized (this) {
                     if (plain == null) plain = out;
                     return plain;
                 }
             }
             long before = canvas.changing;
-            canvas.palette.encodePlain(colours(canvas.ycc, index), 128, 0, 0, out, canvas.transparent);
+            canvas.palette.encodePlain(colours(canvas.ycc, index), 128, 0, 0, out, canvas.transparent, dither);
             // Kept only if the picture did not change under it and this tile is still where it was read from;
             // otherwise it may be of other pixels, and is made again next time.
             if ((before & 1) != 0 || canvas.changing != before || canvas.tiles != at) return out;
@@ -696,13 +723,14 @@ public final class Canvas {
 
     private void encode(int t, Tile[] into) {
         byte[] colours = colours(ycc, t);
+        boolean dither = this.dither;
         if (alike && colours != BLACK) {
             // The very tile another canvas (or this one before) made of the same colours: nothing encoded, and a viewer
             // who has it is sent nothing. Its colours are this canvas's from now on too, shared, so never changed in place.
-            Tile same = Alike.find(palette, cols, rows, transparent, colours);
+            Tile same = Alike.find(palette, cols, rows, transparent, dither, colours);
             if (same == null) {
                 byte[] h = new byte[TILE];
-                same = Alike.add(palette, cols, rows, transparent, new Tile(h, palette.encodeHi(colours, 128, 0, 0, h, transparent), colours));
+                same = Alike.add(palette, cols, rows, transparent, new Tile(h, palette.encodeHi(colours, 128, 0, 0, h, transparent, dither), colours, dither));
             }
             ycc[t] = same.ycc;
             mine.set(t, null);
@@ -711,12 +739,12 @@ public final class Canvas {
         }
         // A fresh array each time: the sender may still hold the old one. PLAIN is made from it when asked for.
         byte[] h = new byte[TILE];
-        int bounds = palette.encodeHi(colours, 128, 0, 0, h, transparent);
-        into[t] = new Tile(h, bounds);
+        int bounds = palette.encodeHi(colours, 128, 0, 0, h, transparent, dither);
+        into[t] = new Tile(h, bounds, dither);
     }
 
     /**
-     * Tiles of canvases that share alike ({@link #shareAlike}), by their colours, palette, size and transparency, each
+     * Tiles of canvases that share alike ({@link #shareAlike}), by their colours, palette, size, transparency and dither, each
      * held weakly: as long as a canvas shows it. Looked up from several encoding threads at once.
      */
     private static final class Alike {
@@ -737,19 +765,20 @@ public final class Canvas {
                 this.clear = clear;
             }
 
-            boolean of(Palette palette, int cols, int rows, boolean clear) {
-                return this.palette == palette && this.cols == cols && this.rows == rows && this.clear == clear;
+            boolean of(Palette palette, int cols, int rows, boolean clear, boolean dither) {
+                return this.palette == palette && this.cols == cols && this.rows == rows && this.clear == clear
+                        && get() instanceof Tile t && t.dither == dither;
             }
         }
 
-        static Tile find(Palette palette, int cols, int rows, boolean clear, byte[] colours) {
+        static Tile find(Palette palette, int cols, int rows, boolean clear, boolean dither, byte[] colours) {
             purge();
             List<Ref> refs = BY.get(hash(colours, cols, rows, clear));
             if (refs == null) return null;
             synchronized (refs) {
                 for (Ref r : refs) {
                     Tile t = r.get();
-                    if (t != null && r.of(palette, cols, rows, clear) && Arrays.equals(t.ycc, colours)) return t;
+                    if (t != null && r.of(palette, cols, rows, clear, dither) && Arrays.equals(t.ycc, colours)) return t;
                 }
             }
             return null;
@@ -762,7 +791,7 @@ public final class Canvas {
             synchronized (refs) {
                 for (Ref r : refs) {
                     Tile o = r.get();
-                    if (o != null && r.of(palette, cols, rows, clear) && Arrays.equals(o.ycc, t.ycc)) return o;
+                    if (o != null && r.of(palette, cols, rows, clear, t.dither) && Arrays.equals(o.ycc, t.ycc)) return o;
                 }
                 refs.add(new Ref(t, h, palette, cols, rows, clear));
             }
