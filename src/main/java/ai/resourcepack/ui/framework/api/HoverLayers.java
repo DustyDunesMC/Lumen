@@ -50,6 +50,15 @@ public interface HoverLayers {
      */
     Layer prepare(int[] argb, int x, int y, int w, int h, BooleanSupplier stop);
 
+    /**
+     * As {@link #prepare(int[], int, int, int, int, BooleanSupplier)}, dithered into map colours or not as [dither] says
+     * (see {@link Canvas#dither(boolean)}): give the view's picture's own choice, or the layer will not match it. The
+     * other one dithers as the server's {@code screens.dither} says.
+     */
+    default Layer prepare(int[] argb, int x, int y, int w, int h, boolean dither, BooleanSupplier stop) {
+        return prepare(argb, x, y, w, h, stop);
+    }
+
     /** Maps the layers take now. */
     int used();
 

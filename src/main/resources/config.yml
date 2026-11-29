@@ -240,7 +240,8 @@ screens:
   # levels a map can show is drawn as a fine, regular dot pattern of both, so gradients look smooth. Off,
   # every pixel takes the nearest level: flat colours come out perfectly flat, but gradients show steps
   # (bands), and a colour can come out slightly lighter or darker than the page asks for. Read at start
-  # (changing it needs a restart).
+  # (changing it needs a restart). A page can choose for itself with <meta name="ui:dither" content="off">
+  # (or "on"), and a plugin per canvas with canvas.dither(false).
   dither: true
 
 # Threads for everything that burns CPU off the server thread: drawing pages (and the pictures of any plugin
