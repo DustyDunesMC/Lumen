@@ -142,6 +142,10 @@ public final class Framework implements UIFramework, Listener {
             ResourcePack built = pack;
             // So Dialog Engine does not send its pack over ours again each time ours is sent (see ResourcePack.raise).
             Siblings.register(plugin);
+            // RP Engine and Dialog Engine put our shaders into their own packs, which sit above ours, so a server with
+            // them needs no pack sent again for a page: they read ours here, each time they build.
+            Siblings.offer(plugin, this::ownShaders);
+            Siblings.changed(plugin);
             // Once the pack host has it (or this server serves it after all), the players already on are sent it.
             pack.start("MCGUI/" + plugin.getDescription().getVersion(), () -> {
                 try {
@@ -203,6 +207,26 @@ public final class Framework implements UIFramework, Listener {
         return false;
     }
 
+    /** The pack's shaders as last read for {@link #ownShaders}, and the zip they were read from. */
+    private byte[] ownShadersOf;
+    private java.util.Map<String, String> ownShaders = java.util.Map.of();
+
+    /**
+     * Our pack's {@code pack.mcmeta}, core shaders and includes, path to text, for the plugins of ours that take them
+     * into their own pack ({@link Siblings#offer}). Nothing while we send no pack ourselves: merged into a pack plugin's,
+     * ours reaches a player inside that pack, and that plugin's pack is what they read.
+     */
+    private synchronized java.util.Map<String, String> ownShaders() {
+        ResourcePack built = pack;
+        if (built == null || !built.offers()) return java.util.Map.of();
+        byte[] zip = built.bytes;
+        if (zip != ownShadersOf) {
+            ownShaders = Siblings.shaderFiles(zip);
+            ownShadersOf = zip;
+        }
+        return ownShaders;
+    }
+
     /**
      * Every pack that replaces the text shader and could be merged into ours, one per distinct shader: the server's own
      * (server.properties) as last fetched, then every other plugin's as it lies on disk.
@@ -228,7 +252,10 @@ public final class Framework implements UIFramework, Listener {
         if (built.remergesLive()) {
             java.util.List<ForeignShaders.Found> now = foreignNow(plugins);
             try {
-                if (built.remerge(now)) resend(built);
+                if (built.remerge(now)) {
+                    resend(built);
+                    Siblings.changed(plugin);
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } catch (Exception e) {

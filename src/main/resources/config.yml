@@ -202,8 +202,9 @@ resource-pack:
   #   plugins/MCGUI/pack/ for plugins that merge folders. ItemsAdder: add MCGUI/pack under
   #   resource-pack.zip.merge_other_plugins_resourcepacks_folders, then /iazip. CraftEngine: add it under
   #   resource-pack.merge-external-folders. BetterHud: under merge-other-folders. Oraxen: copy pack.zip into
-  #   Oraxen/pack/uploads/. Nexo: into Nexo/pack/external_packs/. RP Engine: copy the folder to
-  #   RPEngine/content/mcgui. Merge again after every MC GUI update; the console says if a merge is wrong.
+  #   Oraxen/pack/uploads/. Nexo: into Nexo/pack/external_packs/. Merge again after every MC GUI update;
+  #   the console says if a merge is wrong. RP Engine and Dialog Engine need none of this: leave the mode
+  #   on upload and they put MC GUI's shaders into their own pack (RP Engine 0.3.0, Dialog Engine 0.9.0).
   # off: no pack. Walls show dithered vanilla map colours, and no page opens fullscreen: views need the pack.
   mode: upload
   # serve (or upload when it fails): where the built-in server listens. It only ever serves /pack.zip.

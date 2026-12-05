@@ -678,6 +678,22 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
   `text.fsh`, nothing of ours draws; in neither case does the pack fail. `position_tex_color.vsh` hides the HUD by
   giving a quad's vertices alpha 0 (vanilla's fragment shader discards alpha 0), so the pack ships no
   `position_tex_color.fsh` at all. `ShadersTest.ourShadersDeclareOnlyVanillasVaryings` holds this.
+- **RP Engine and Dialog Engine carry our shaders in their own packs** (0.9.0, 2026-12-05; the design is SHADER-MERGE.md
+  in the ResourcePack AI repository, "Our own plugins on one server"). All three draw through the text shader, and Dialog
+  Engine's drawn dialogs and ours through `position_tex_color`, and each used to send its pack again over the others' as
+  its screen opened: a page took RP Engine's text effects and transitions away until the player rejoined (reported on
+  Discord with RP Engine 0.2.99 and MC GUI 0.8.8). Their shared library now stacks every copy into one file in the
+  highest plugin's pack, which sits above ours, so `SiblingShaders` finds that pack carries ours and a page opens with
+  nothing sent. What changed here: `Siblings` offers our shaders as built (a `Supplier` service) and registers a
+  `Runnable`, by which they know a release that takes part; `ForeignShaders.folders` leaves their folders out (their
+  packs were counted as two foreign text shaders, and nothing was merged at all); `position_tex_color` is written as the
+  text shader is, vanilla's file plus marked additions (`mcgui_sprite_vertex`, `mcgui_sprite_fragment`, markers v2 on
+  26.3 since its varyings are at locations), so it can go into one file with a Studio dialog's; and `ShaderCode.carries`
+  takes a merged file for ours when our varyings were moved to other locations and when vanilla's `main` under our name
+  is the other file's `main` (`BASES`). `MergeCheck` reads `RPEngine/output/merged/main.zip` when it is there, no longer
+  takes RP Engine's own `rpai_dialog_*` overlays for Dialog Engine's pack merged in, and, like `SiblingShaders`, skips
+  the text shader under the name a version never reads (`read`). Seen in a 26.3 client with all three: one loading
+  screen at the join, then a transition, text effects, a page and a drawn dialog with nothing sent again.
 - **Our text shaders are vanilla's plus marked additions, and another plugin's is merged in** (`pack/ForeignShaders`,
   2026-11-05). `Shaders.textVsh`/`textFsh` are each version's vanilla file with `main` renamed (`mcgui_text_vertex`,
   `mcgui_text_fragment`) and our code in `// rpai-merge:` blocks (declarations, vanilla's interface, an epilogue whose

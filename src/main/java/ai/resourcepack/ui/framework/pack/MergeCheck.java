@@ -46,6 +46,25 @@ public final class MergeCheck {
         OUTPUTS.put("RPEngine", "RPEngine/output/main.zip");
     }
 
+    /**
+     * RP Engine serves a second build of a bundle whose shaders it put together with other packs' (since 0.3.0, a
+     * bundle holding MC GUI's among them): that one is what players get, so it is the one read when it is there.
+     */
+    private static final String RP_ENGINE_MERGED = "RPEngine/output/merged/main.zip";
+
+    /**
+     * Whether a client of [format] reads the core shader at [path] at all. The text shader was renamed in 26.2
+     * ({@code rendertype_text*} to {@code text}), a pack for both holds both names, and the copy under the name a version
+     * never reads says nothing about what it draws.
+     */
+    static boolean read(int[] format, String path) {
+        if (!path.startsWith("assets/minecraft/shaders/core/")) return true;
+        String leaf = leaf(path);
+        boolean renamed = format[0] >= 88;
+        if (leaf.startsWith("rendertype_text")) return !renamed;
+        return renamed || !(leaf.equals("text.vsh") || leaf.equals("text.fsh"));
+    }
+
     /** Each client version's resource pack format: the overlays it applies, and which of our files it reads. */
     static final String[] VERSIONS = {"1.21.11", "26.1", "26.2", "26.3"};
     static final int[][] FORMATS = {{75, 0}, {84, 0}, {88, 0}, {97, 1}};
@@ -90,6 +109,7 @@ public final class MergeCheck {
     public synchronized void run() {
         for (Map.Entry<String, String> e : outputs.entrySet()) {
             Path zip = plugins.resolve(e.getValue());
+            if (e.getKey().equals("RPEngine") && Files.isRegularFile(plugins.resolve(RP_ENGINE_MERGED))) zip = plugins.resolve(RP_ENGINE_MERGED);
             String stamp;
             try {
                 stamp = Files.isRegularFile(zip) ? Files.getLastModifiedTime(zip).toMillis() + ":" + Files.size(zip) : null;
@@ -97,11 +117,14 @@ public final class MergeCheck {
                 stamp = null;
             }
             if (stamp == null || stamp.equals(seen.get(zip))) continue;
-            String where = "plugins/" + e.getValue();
+            String where = "plugins/" + plugins.relativize(zip).toString().replace('\\', '/');
+            // RP Engine's own dialogs are drawn with the same overlays Dialog Engine's are: nothing merged in by mistake.
+            boolean ownDialogs = e.getKey().equals("RPEngine");
             List<String> problems;
             TreeSet<String> merged = new TreeSet<>();
             try (ZipFile z = new ZipFile(zip.toFile())) {
                 problems = check(z, merged);
+                if (ownDialogs) problems.removeIf(p -> p.startsWith(DIALOG));
                 unreadable.remove(zip);
             } catch (IOException | RuntimeException ex) {
                 // Read while its plugin was still writing it ("zip END header not found"), most likely: said only if
@@ -186,6 +209,7 @@ public final class MergeCheck {
         for (int v = 0; v < VERSIONS.length; v++) {
             List<String> missing = new ArrayList<>(), older = new ArrayList<>(), replaced = new ArrayList<>();
             for (String path : logical(ours.keySet(), ourOverlays)) {
+                if (!read(FORMATS[v], path)) continue;
                 byte[] want = resolve(ours, ourOverlays, FORMATS[v], path).bytes;
                 if (want == null) continue;
                 Resolved got = resolve(files, overlays, FORMATS[v], path);
@@ -229,7 +253,10 @@ public final class MergeCheck {
             case "Oraxen" -> "Copy plugins/MCGUI/pack.zip into plugins/Oraxen/pack/uploads/ and run /oraxen reload pack.";
             case "CraftEngine" -> "Add MCGUI/pack under resource-pack.merge-external-folders in CraftEngine's config.yml and run /ce reload pack.";
             case "BetterHud" -> "Add MCGUI/pack under merge-other-folders in BetterHud's config.yml and run /hud reload.";
-            case "RPEngine" -> "Copy the folder plugins/MCGUI/pack to plugins/RPEngine/content/mcgui and run /rp reload (again after every MC GUI update).";
+            case "RPEngine" -> "RP Engine 0.3.0 and newer puts MC GUI's shaders into its own pack by itself, with nothing to copy: "
+                    + "delete plugins/RPEngine/content/mcgui, set resource-pack.mode back to upload in MC GUI's config.yml and restart. "
+                    + "To stay on external, or on an older RP Engine: copy the folder plugins/MCGUI/pack to "
+                    + "plugins/RPEngine/content/mcgui again and run /rp reload.";
             default -> "Merge plugins/MCGUI/pack into it again.";
         };
     }

@@ -188,7 +188,7 @@ public final class SiblingShaders implements AutoCloseable {
         JsonArray theirOverlays = MergeCheck.overlays(MergeCheck.meta(theirs));
         for (int[] format : MergeCheck.FORMATS) {
             for (String path : MergeCheck.logical(ourFiles.keySet(), ourOverlays)) {
-                if (!ours.contains(path)) continue;
+                if (!ours.contains(path) || !MergeCheck.read(format, path)) continue;
                 byte[] want = MergeCheck.resolve(ourFiles, ourOverlays, format, path).bytes();
                 byte[] got = want == null ? null : MergeCheck.resolve(theirs, theirOverlays, format, path).bytes();
                 if (got == null || Arrays.equals(got, want)) continue;

@@ -166,7 +166,10 @@ final class ShaderCode {
                 ourMain = f.group(3);
                 continue;
             }
-            if (their.contains(p) || equivalent(p, their)) continue;
+            if (their.contains(p) || equivalent(p, their) || moved(p, their)) continue;
+            // Vanilla's main under our name for it: in a file our code was merged into, that is the other file's main
+            // (a Studio dialog's sprite shader, whose main does vanilla's work and its own), whatever it holds.
+            if (f.matches() && BASES.contains(f.group(1)) && f.group(2).isEmpty() && theirFunctions.containsKey(f.group(1))) continue;
             return new Missing(describe(p));
         }
         if (ourMain == null) return null;
@@ -194,6 +197,25 @@ final class ShaderCode {
         if (f.matches()) return "the function " + f.group(1) + "()";
         String one = piece.length() > 80 ? piece.substring(0, 77) + "..." : piece;
         return "\"" + one + "\"";
+    }
+
+    /** What vanilla's {@code main} is renamed to in each shader of ours that is vanilla's plus marked additions. */
+    private static final Set<String> BASES = Set.of(Shaders.VERTEX_BASE, Shaders.FRAGMENT_BASE,
+            Shaders.SPRITE_VERTEX_BASE, Shaders.SPRITE_FRAGMENT_BASE);
+    private static final Pattern LOCATED = Pattern.compile("^layout\\(location=\\d+\\)(.*\\b(?:in|out)\\b.+;)$");
+
+    /**
+     * A varying of ours at another location: a merge moves ours past the locations the file it goes into already uses,
+     * the same way in both halves, so the two still meet.
+     */
+    private static boolean moved(String piece, Set<String> their) {
+        Matcher m = LOCATED.matcher(piece);
+        if (!m.matches()) return false;
+        for (String p : their) {
+            Matcher t = LOCATED.matcher(p);
+            if (t.matches() && t.group(1).equals(m.group(1))) return true;
+        }
+        return false;
     }
 
     /** A uniform block of a game include against an import of that include, either way round. */
