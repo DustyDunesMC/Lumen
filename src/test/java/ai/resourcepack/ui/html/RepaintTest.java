@@ -105,7 +105,7 @@ class RepaintTest {
 
     @Test
     void shippedMenuHoversArePartialAndMatch() throws IOException {
-        Walk w = walk(file("src/main/resources/pages/menu.html"));
+        Walk w = walk(file("examples/classic/menu.html"));
         assertTrue(w.worst <= 1, "pages/menu: " + w.where);
         // Its tiles sit inside a backdrop-filter panel, which used to turn every hover into a whole picture.
         assertEquals(w.steps, w.partials, "pages/menu hovers that were not partial");

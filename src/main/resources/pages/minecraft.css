@@ -1,0 +1,239 @@
+/*
+  minecraft.css: the game's own look for MC GUI pages, from mcgui.dev.
+  Link it from a page: <link rel="stylesheet" href="minecraft.css">
+
+  One game pixel is 2 CSS pixels (a fullscreen page is 1024 x 576 CSS pixels, drawn at 2x).
+  Every edge, bevel and gap is a multiple of 2. The font is Mac's Minecraft, which MC GUI
+  bundles as "Minecraft". No textures: every surface is CSS, every icon is in this file.
+*/
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { font-family: Minecraft, monospace; font-size: 16px; line-height: 18px; color: #fff; background: #000; }
+/* Form controls take the page's font, as everything in the game is one font. */
+button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
+/* One size of text, set by classes: headings and paragraphs are just text here. */
+h1, h2, h3, h4, h5, h6, p { margin: 0; font-size: inherit; font-weight: inherit; line-height: inherit; }
+button.mc-btn { font-family: Minecraft, monospace; }
+
+/* A text box, a dropdown or a number: the game's edit box, black with a grey edge, white when hovered. */
+.mc-field, select, input[type=number], input[type=text], textarea { height: 40px; padding: 0 10px; background: #000; border: 2px solid #a0a0a0;
+  color: #e0e0e0; text-shadow: none; cursor: pointer; appearance: none; -webkit-appearance: none; }
+.mc-field:hover, select:hover, input[type=number]:hover { border-color: #fff; }
+
+/* The screen, and the world behind it: the menu background is the world, blurred and dimmed.
+   The screen is its own stacking context and the world and the dim sit at its bottom, so content
+   in the normal flow (a title, a row of buttons) is drawn over them, not under. */
+.mc-screen { position: relative; z-index: 0; width: 1024px; height: 576px; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.mc-world { position: absolute; z-index: -2; inset: -40px; filter: blur(14px);
+  background:
+    radial-gradient(260px 160px at 18% 30%, #6fa8dc, transparent 70%),
+    radial-gradient(420px 200px at 70% 18%, #9cc8f0, transparent 70%),
+    radial-gradient(300px 220px at 85% 75%, #4f7f2e, transparent 70%),
+    radial-gradient(360px 240px at 25% 85%, #6b4a2b, transparent 70%),
+    radial-gradient(240px 160px at 50% 60%, #5d8f3a, transparent 70%),
+    linear-gradient(#7fb2e5 0%, #a9cdee 38%, #5f8f3a 52%, #4a3524 78%, #2b2018 100%); }
+.mc-world.nether { background:
+    radial-gradient(300px 200px at 20% 70%, #ff6a1a, transparent 70%),
+    radial-gradient(360px 220px at 80% 30%, #6e1a14, transparent 70%),
+    linear-gradient(#3a0d0a, #6e1a14 50%, #2a0806); }
+.mc-world.end { background:
+    radial-gradient(320px 220px at 50% 40%, #3b2a5a, transparent 70%),
+    linear-gradient(#0b0814, #1d1530 60%, #d9d39a 61%, #b8b27a); }
+.mc-dim { position: absolute; z-index: -1; inset: 0; background: rgba(0, 0, 0, .5); }
+
+/* Layout: the screen is a centred column, 12px apart: a title, the panel, a row of buttons, a hint. */
+.mc-title { text-align: center; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; }
+.mc-hint { color: #aaa; text-shadow: 2px 2px 0 #2a2a2a; }
+.mc-row { display: flex; gap: 8px; align-items: center; }
+.mc-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.mc-spread { display: flex; justify-content: space-between; align-items: center; }
+
+/* Text: the chat colours (the § codes), each with the game's shadow, its colour at a quarter
+   brightness, one game pixel down and right. Labels on a grey panel are dark grey and flat. */
+.t  { text-shadow: 2px 2px 0 #3f3f3f; }
+.c0 { color: #000; text-shadow: none; }
+.c1 { color: #00a; text-shadow: 2px 2px 0 #00002a; }
+.c2 { color: #0a0; text-shadow: 2px 2px 0 #002a00; }
+.c3 { color: #0aa; text-shadow: 2px 2px 0 #002a2a; }
+.c4 { color: #a00; text-shadow: 2px 2px 0 #2a0000; }
+.c5 { color: #a0a; text-shadow: 2px 2px 0 #2a002a; }
+.c6 { color: #fa0; text-shadow: 2px 2px 0 #2a2a00; }
+.c7 { color: #aaa; text-shadow: 2px 2px 0 #2a2a2a; }
+.c8 { color: #555; text-shadow: 2px 2px 0 #151515; }
+.c9 { color: #55f; text-shadow: 2px 2px 0 #15153f; }
+.ca { color: #5f5; text-shadow: 2px 2px 0 #153f15; }
+.cb { color: #5ff; text-shadow: 2px 2px 0 #153f3f; }
+.cc { color: #f55; text-shadow: 2px 2px 0 #3f1515; }
+.cd { color: #f5f; text-shadow: 2px 2px 0 #3f153f; }
+.ce { color: #ff5; text-shadow: 2px 2px 0 #3f3f15; }
+.cf { color: #fff; text-shadow: 2px 2px 0 #3f3f3f; }
+.label { color: #404040; text-shadow: none; }
+.flat { text-shadow: none; }
+.big { font-size: 24px; line-height: 26px; }
+.small { font-size: 12px; line-height: 14px; }
+b, .bold { font-weight: 700; }
+
+/* A container panel, drawn as the game's own texture is: a black edge with stepped corners, a white
+   light along the top and left, a dark shade along the bottom and right, and where the two meet (top
+   right, bottom left) the grey showing between them. Every pixel is a background layer, not a border,
+   so the corners are square steps rather than curves. Its 18px padding (2 of edge, 16 of margin) is the
+   one margin between its edge and its contents, the same on all four sides; what is inside stacks with
+   a 12px gap. .mc-grow is the part that takes up the height left over. */
+.mc-panel { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 18px; color: #404040;
+  background-color: transparent; background-repeat: no-repeat;
+  background-image:
+    linear-gradient(#000,#000),
+    linear-gradient(#000,#000),
+    linear-gradient(#000,#000),
+    linear-gradient(#000,#000),
+    linear-gradient(#000,#000),
+    linear-gradient(#000,#000),
+    linear-gradient(#000,#000),
+    linear-gradient(#000,#000),
+    linear-gradient(#000,#000),
+    linear-gradient(#000,#000),
+    linear-gradient(#fff,#fff),
+    linear-gradient(#555,#555),
+    linear-gradient(#fff,#fff),
+    linear-gradient(#fff,#fff),
+    linear-gradient(#555,#555),
+    linear-gradient(#555,#555),
+    linear-gradient(#c6c6c6,#c6c6c6);
+  background-position:
+    left 4px top 0,
+    left 2px top 2px,
+    right 4px top 2px,
+    left 0 top 4px,
+    right 2px top 4px,
+    right 0 top 6px,
+    left 6px bottom 0,
+    left 2px bottom 4px,
+    left 4px bottom 2px,
+    right 2px bottom 2px,
+    left 6px top 6px,
+    right 6px bottom 6px,
+    left 2px top 2px,
+    left 2px top 2px,
+    right 2px top 6px,
+    left 6px bottom 2px,
+    left 2px top 4px;
+  background-size:
+    calc(100% - 10px) 2px,
+    2px 2px,
+    2px 2px,
+    2px calc(100% - 10px),
+    2px 2px,
+    2px calc(100% - 10px),
+    calc(100% - 10px) 2px,
+    2px 2px,
+    2px 2px,
+    2px 2px,
+    2px 2px,
+    2px 2px,
+    calc(100% - 8px) 4px,
+    4px calc(100% - 8px),
+    4px calc(100% - 8px),
+    calc(100% - 8px) 4px,
+    calc(100% - 4px) calc(100% - 8px); }
+.mc-panel > * { margin-top: 0; margin-bottom: 0; }
+.mc-grow { flex: 1 1 0; min-height: 0; min-width: 0; }
+.mc-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-height: 0; }
+
+/* A sunken area on a panel: a list, a table, a text box. Dark, shadowed top and left, lit bottom and right. */
+.mc-well { background: #373737; border: 2px solid #8b8b8b; box-shadow: inset 2px 2px 0 #1a1a1a; padding: 8px; color: #fff; }
+.mc-well.light { background: #8b8b8b; border: none; box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #fff; }
+
+/* A divider on a panel: dark line, light line. */
+.mc-rule { height: 4px; border-top: 2px solid #8b8b8b; border-bottom: 2px solid #fff; margin: 8px 0; }
+
+/* A button: a black edge, a light top and left, two dark rows at the bottom. White edge on hover. */
+.mc-btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; min-width: 40px; padding: 0 12px 2px;
+  background: #6f6f6f; border: 2px solid #000; box-shadow: inset 2px 2px 0 #aaa, inset -2px -4px 0 #565656;
+  color: #fff; text-shadow: 2px 2px 0 #3f3f3f; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.mc-btn:hover { border-color: #fff; background: #7a7a7a; box-shadow: inset 2px 2px 0 #b3b3b3, inset -2px -4px 0 #5c5c5c; color: #ffffa0; }
+.mc-btn.on { color: #ff5; text-shadow: 2px 2px 0 #3f3f15; background: #4c4c4c; box-shadow: inset 2px 2px 0 #7a7a7a, inset -2px -4px 0 #3a3a3a; }
+.mc-btn.off { background: #2c2c2c; box-shadow: none; color: #a0a0a0; text-shadow: none; cursor: default; }
+.mc-btn.wide { width: 400px; }
+.mc-btn.half { width: 196px; }
+.mc-btn.small { height: 28px; padding: 0 8px 2px; font-size: 16px; }
+
+/* A slot: 18 game pixels, dark top and left, white bottom and right. Its count sits bottom right. */
+.mc-slot { position: relative; width: 36px; height: 36px; flex: none; background: #8b8b8b;
+  box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #fff; display: grid; place-items: center; }
+.mc-slot.big { width: 52px; height: 52px; }
+.mc-slot.big .mc-icon { width: 44px; height: 44px; }
+.mc-slot:hover { background: #a0a0a0; }
+.mc-slot .n { position: absolute; right: 2px; bottom: 0; line-height: 16px; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; font-size: 16px; }
+.mc-slots { display: flex; flex-wrap: wrap; gap: 0; }
+
+/* An item, block or mob icon: 16 game pixels. .i-<name> sets the picture. */
+.mc-icon { display: inline-block; width: 32px; height: 32px; flex: none; background: center / 100% 100% no-repeat; vertical-align: middle; }
+.mc-icon.sm { width: 16px; height: 16px; }
+.mc-icon.lg { width: 48px; height: 48px; }
+
+/* A list entry you can pick: a flat grey bar, white edge on hover, dark and white-edged when chosen.
+   Selection without script: a hidden radio before the content, a <label for> on each entry, and
+   #id:checked ~ ... rules for what goes with it. */
+.mc-choice { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 10px; margin-bottom: 4px;
+  background: #8b8b8b; border: 2px solid #555; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; cursor: pointer; white-space: nowrap; }
+.mc-choice:hover { background: #9a9a9a; border-color: #fff; }
+.mc-choice.on { background: #373737; border-color: #fff; }
+input.pick { display: none; }
+
+/* A tooltip: near-black, with a frame fading from violet to deep purple. Shown by :hover on .tip. */
+.tip { position: relative; }
+.mc-tooltip { position: absolute; left: 100%; top: -8px; margin-left: 8px; display: none; z-index: 10; padding: 8px 10px 6px;
+  background: rgba(16, 0, 16, .94); white-space: nowrap; text-align: left; }
+.mc-tooltip::before { content: ""; position: absolute; left: 2px; top: 2px; right: 2px; bottom: 2px;
+  border: 2px solid rgba(80, 0, 255, .31); border-bottom-color: rgba(40, 0, 127, .31); }
+.mc-tooltip > div { position: relative; }
+.mc-tooltip .gap { height: 4px; }
+.tip:hover > .mc-tooltip { display: block; }
+
+/* The experience bar and the like: a dark track and a bright fill, both bevelled. Set --v: 0 to 1. */
+.mc-bar { position: relative; height: 10px; background: #1f1f1f; border: 2px solid #000; }
+.mc-bar > i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--v, .5) * 100%);
+  background: #80ff20; box-shadow: inset 0 2px 0 #c0ff80, inset 0 -2px 0 #3f8f10; }
+.mc-bar.red > i { background: #ff3030; box-shadow: inset 0 2px 0 #ff9090, inset 0 -2px 0 #9f1010; }
+.mc-bar.blue > i { background: #40a0ff; box-shadow: inset 0 2px 0 #a0d0ff, inset 0 -2px 0 #1f5f9f; }
+.mc-bar.gold > i { background: #ffc020; box-shadow: inset 0 2px 0 #ffe490, inset 0 -2px 0 #9f7010; }
+
+/* A toast, as advancements and recipes pop up: dark, a light edge, an icon and two lines. */
+.mc-toast { display: flex; gap: 12px; align-items: center; width: 320px; height: 64px; padding: 0 14px;
+  background: #212121; border: 2px solid #000; border-radius: 4px; box-shadow: inset 2px 2px 0 #555, inset -2px -2px 0 #111; }
+
+/* A book page: paper, a soft brown edge, dark text and no shadow. */
+.mc-paper { background: #f4e9cd; border: 2px solid #3b2a14; box-shadow: inset 4px 4px 0 #fffaf0, inset -4px -4px 0 #d6c39a;
+  color: #1f1f1f; text-shadow: none; padding: 18px; }
+.mc-paper a { color: #1f3fae; text-decoration: underline; cursor: pointer; }
+
+/* A tick box: a well with a white tick when on (an <input type="checkbox"> under a <label>). */
+.mc-check { display: inline-grid; place-items: center; width: 24px; height: 24px; background: #373737; border: 2px solid #8b8b8b; flex: none; }
+input:checked + .mc-check::after { content: ""; width: 12px; height: 8px; border-left: 4px solid #fff; border-bottom: 4px solid #fff; transform: translateY(-2px) rotate(-45deg); }
+
+/* A keycap, for data-key hints. */
+.mc-key { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 1px 3px 1px 5px; line-height: 12px; background: #6f6f6f;
+  border: 2px solid #000; box-shadow: inset 2px 2px 0 #aaa, inset -2px -2px 0 #565656; color: #fff; font-size: 12px; text-shadow: none; }
+
+/* Item icons (pixel art of our own). */
+.i-apple{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjM2EwYTBhIiBkPSJNOCAwaDJ2MWgtMnpNNyAxaDF2MWgtMXpNOSAxaDF2MWgtMXpNMTEgMWgydjFoLTJ6TTcgMmgxdjFoLTF6TTkgMmgydjFoLTJ6TTEzIDJoMXYxaC0xek00IDNoNHYxaC00ek05IDNoMXYxaC0xek0xMiAzaDF2MWgtMXpNMyA0aDF2MWgtMXpNOCA0aDV2MWgtNXpNMiA1aDF2MWgtMXpNMTMgNWgxdjFoLTF6TTIgNmgxdjFoLTF6TTEzIDZoMXYxaC0xek0yIDdoMXYxaC0xek0xMyA3aDF2MWgtMXpNMiA4aDF2MWgtMXpNMTMgOGgxdjFoLTF6TTIgOWgxdjFoLTF6TTEzIDloMXYxaC0xek0zIDEwaDF2MWgtMXpNMTIgMTBoMXYxaC0xek0zIDExaDF2MWgtMXpNMTIgMTFoMXYxaC0xek00IDEyaDF2MWgtMXpNNyAxMmgydjFoLTJ6TTExIDEyaDF2MWgtMXpNNSAxM2gydjFoLTJ6TTkgMTNoMnYxaC0yeiIvPjxwYXRoIGZpbGw9IiM1YTNhMWEiIGQ9Ik04IDFoMXYxaC0xek04IDJoMXYxaC0xek04IDNoMXYxaC0xeiIvPjxwYXRoIGZpbGw9IiMzZmEzNGQiIGQ9Ik0xMSAyaDJ2MWgtMnpNMTAgM2gydjFoLTJ6Ii8+PHBhdGggZmlsbD0iI2ZmOGE4YSIgZD0iTTQgNGgydjFoLTJ6TTMgNWgydjFoLTJ6TTMgNmgxdjFoLTF6Ii8+PHBhdGggZmlsbD0iI2UzMjYyZSIgZD0iTTYgNGgydjFoLTJ6TTUgNWg4djFoLTh6TTQgNmg5djFoLTl6TTMgN2g5djFoLTl6TTMgOGg5djFoLTl6TTMgOWg4djFoLTh6TTQgMTBoN3YxaC03ek01IDExaDV2MWgtNXoiLz48cGF0aCBmaWxsPSIjYTMxNDFiIiBkPSJNMTIgN2gxdjFoLTF6TTEyIDhoMXYxaC0xek0xMSA5aDJ2MWgtMnpNMTEgMTBoMXYxaC0xek00IDExaDF2MWgtMXpNMTAgMTFoMnYxaC0yek01IDEyaDJ2MWgtMnpNOSAxMmgydjFoLTJ6Ii8+PC9zdmc+")}
+.i-book{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjMmEwZTBlIiBkPSJNMyAxaDEwdjFoLTEwek0zIDJoMXYxaC0xek0xMyAyaDF2MWgtMXpNMyAzaDF2MWgtMXpNMTMgM2gxdjFoLTF6TTMgNGgxdjFoLTF6TTEzIDRoMXYxaC0xek0zIDVoMXYxaC0xek0xMyA1aDF2MWgtMXpNMyA2aDF2MWgtMXpNMTMgNmgxdjFoLTF6TTMgN2gxdjFoLTF6TTEzIDdoMXYxaC0xek0zIDhoMXYxaC0xek0xMyA4aDF2MWgtMXpNMyA5aDF2MWgtMXpNMTMgOWgxdjFoLTF6TTMgMTBoMXYxaC0xek0xMyAxMGgxdjFoLTF6TTMgMTFoMXYxaC0xek0xMyAxMWgxdjFoLTF6TTMgMTJoMXYxaC0xek0xNCAxMmgxdjFoLTF6TTQgMTNoMTB2MWgtMTB6Ii8+PHBhdGggZmlsbD0iI2I4NGEzYyIgZD0iTTQgMmgxdjFoLTF6Ii8+PHBhdGggZmlsbD0iIzhjMmEyNiIgZD0iTTUgMmg4djFoLTh6TTQgM2g5djFoLTl6TTQgNGgydjFoLTJ6TTExIDRoMnYxaC0yek00IDVoMnYxaC0yek0xMSA1aDJ2MWgtMnpNNCA2aDl2MWgtOXpNNCA3aDl2MWgtOXpNNCA4aDl2MWgtOXpNNCA5aDl2MWgtOXpNNSAxMGg4djFoLTh6Ii8+PHBhdGggZmlsbD0iI2YxZTRjMyIgZD0iTTYgNGg1djFoLTV6TTQgMTFoOXYxaC05eiIvPjxwYXRoIGZpbGw9IiNjZGJiOTQiIGQ9Ik02IDVoNXYxaC01eiIvPjxwYXRoIGZpbGw9IiM1YzFhMTYiIGQ9Ik00IDEwaDF2MWgtMXpNNCAxMmgxMHYxaC0xMHoiLz48L3N2Zz4=")}
+.i-bread{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjM2EyMTA4IiBkPSJNNiAzaDV2MWgtNXpNNCA0aDJ2MWgtMnpNMTEgNGgydjFoLTJ6TTMgNWgxdjFoLTF6TTcgNWgxdjFoLTF6TTkgNWgxdjFoLTF6TTEzIDVoMXYxaC0xek0yIDZoMXYxaC0xek0xMyA2aDF2MWgtMXpNMiA3aDF2MWgtMXpNNSA3aDF2MWgtMXpNNyA3aDF2MWgtMXpNOSA3aDF2MWgtMXpNMTMgN2gxdjFoLTF6TTIgOGgxdjFoLTF6TTEzIDhoMXYxaC0xek0zIDloMXYxaC0xek0xMiA5aDF2MWgtMXpNNCAxMGgydjFoLTJ6TTEwIDEwaDJ2MWgtMnpNNiAxMWg0djFoLTR6Ii8+PHBhdGggZmlsbD0iI2U5YjY2YiIgZD0iTTYgNGg1djFoLTV6TTQgNWgydjFoLTJ6TTMgNmgxdjFoLTF6TTMgN2gxdjFoLTF6Ii8+PHBhdGggZmlsbD0iI2M5OGEzYyIgZD0iTTYgNWgxdjFoLTF6TTggNWgxdjFoLTF6TTEwIDVoMnYxaC0yek00IDZoOHYxaC04ek00IDdoMXYxaC0xek02IDdoMXYxaC0xek04IDdoMXYxaC0xek0xMCA3aDJ2MWgtMnpNMyA4aDl2MWgtOXpNNSA5aDZ2MWgtNnoiLz48cGF0aCBmaWxsPSIjOGE1YTIyIiBkPSJNMTIgNWgxdjFoLTF6TTEyIDZoMXYxaC0xek0xMiA3aDF2MWgtMXpNMTIgOGgxdjFoLTF6TTQgOWgxdjFoLTF6TTExIDloMXYxaC0xek02IDEwaDR2MWgtNHoiLz48L3N2Zz4=")}
+.i-chest{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjMmExYTBhIiBkPSJNMiAyaDEydjFoLTEyek0yIDNoMXYxaC0xek0xMyAzaDF2MWgtMXpNMiA0aDF2MWgtMXpNMTMgNGgxdjFoLTF6TTIgNWgxdjFoLTF6TTEzIDVoMXYxaC0xek0yIDZoNXYxaC01ek05IDZoNXYxaC01ek0yIDdoMXYxaC0xek0xMyA3aDF2MWgtMXpNMiA4aDF2MWgtMXpNMTMgOGgxdjFoLTF6TTIgOWgxdjFoLTF6TTEzIDloMXYxaC0xek0yIDEwaDF2MWgtMXpNMTMgMTBoMXYxaC0xek0yIDExaDF2MWgtMXpNMTMgMTFoMXYxaC0xek0yIDEyaDF2MWgtMXpNMTMgMTJoMXYxaC0xek0yIDEzaDEydjFoLTEyeiIvPjxwYXRoIGZpbGw9IiNkNmEyNWEiIGQ9Ik0zIDNoMTB2MWgtMTB6TTMgNGgxdjFoLTF6Ii8+PHBhdGggZmlsbD0iI2I1ODIzZiIgZD0iTTQgNGg4djFoLTh6TTMgNWg5djFoLTl6TTMgOGg0djFoLTR6TTkgOGgzdjFoLTN6TTMgOWg5djFoLTl6TTMgMTBoOXYxaC05ek0zIDExaDl2MWgtOXoiLz48cGF0aCBmaWxsPSIjN2E1MzI2IiBkPSJNMTIgNGgxdjFoLTF6TTEyIDVoMXYxaC0xek0zIDdoNHYxaC00ek05IDdoNHYxaC00ek0xMiA4aDF2MWgtMXpNMTIgOWgxdjFoLTF6TTEyIDEwaDF2MWgtMXpNMTIgMTFoMXYxaC0xek0zIDEyaDEwdjFoLTEweiIvPjxwYXRoIGZpbGw9IiNjOGM4YzgiIGQ9Ik03IDZoMnYxaC0yek03IDdoMXYxaC0xek03IDhoMnYxaC0yeiIvPjxwYXRoIGZpbGw9IiM3YTdhN2EiIGQ9Ik04IDdoMXYxaC0xeiIvPjwvc3ZnPg==")}
+.i-clock{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjNGEzMDAwIiBkPSJNNSAxaDZ2MWgtNnpNNCAyaDF2MWgtMXpNMTEgMmgxdjFoLTF6TTMgM2gxdjFoLTF6TTEyIDNoMXYxaC0xek0yIDRoMXYxaC0xek0xMyA0aDF2MWgtMXpNMiA1aDF2MWgtMXpNMTMgNWgxdjFoLTF6TTIgNmgxdjFoLTF6TTEzIDZoMXYxaC0xek0yIDdoMXYxaC0xek0xMyA3aDF2MWgtMXpNMiA4aDF2MWgtMXpNMTMgOGgxdjFoLTF6TTIgOWgxdjFoLTF6TTEzIDloMXYxaC0xek0zIDEwaDF2MWgtMXpNMTIgMTBoMXYxaC0xek00IDExaDF2MWgtMXpNMTEgMTFoMXYxaC0xek01IDEyaDZ2MWgtNnoiLz48cGF0aCBmaWxsPSIjZmZmN2MyIiBkPSJNNSAyaDF2MWgtMXpNNCAzaDF2MWgtMXpNMyA0aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZmNkMzRkIiBkPSJNNiAyaDR2MWgtNHpNMyA1aDF2MWgtMXpNMyA2aDF2MWgtMXpNMyA3aDF2MWgtMXpNMyA4aDF2MWgtMXpNMyA5aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjYzk4YTBiIiBkPSJNMTAgMmgxdjFoLTF6TTExIDNoMXYxaC0xek0xMiA0aDF2MWgtMXpNMTIgNWgxdjFoLTF6TTEyIDZoMXYxaC0xek0xMiA3aDF2MWgtMXpNMTIgOGgxdjFoLTF6TTEyIDloMXYxaC0xek00IDEwaDF2MWgtMXpNMTEgMTBoMXYxaC0xek01IDExaDZ2MWgtNnoiLz48cGF0aCBmaWxsPSIjMWYzYThhIiBkPSJNNSAzaDZ2MWgtNnpNNCA0aDN2MWgtM3pNOCA0aDR2MWgtNHpNNCA1aDN2MWgtM3pNOCA1aDR2MWgtNHpNNCA2aDN2MWgtM3pNMTEgNmgxdjFoLTF6TTQgN2g4djFoLTh6TTcgOGg1djFoLTV6TTkgOWgzdjFoLTN6TTEwIDEwaDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZjZmMGQwIiBkPSJNNyA0aDF2MWgtMXpNNyA1aDF2MWgtMXpNNyA2aDR2MWgtNHpNNCA4aDN2MWgtM3pNNCA5aDV2MWgtNXpNNSAxMGg1djFoLTV6Ii8+PC9zdmc+")}
+.i-compass{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjMWQxZDFkIiBkPSJNNSAxaDZ2MWgtNnpNNCAyaDF2MWgtMXpNMTEgMmgxdjFoLTF6TTMgM2gxdjFoLTF6TTEyIDNoMXYxaC0xek0yIDRoMXYxaC0xek0xMyA0aDF2MWgtMXpNMiA1aDF2MWgtMXpNMTMgNWgxdjFoLTF6TTIgNmgxdjFoLTF6TTEzIDZoMXYxaC0xek0yIDdoMXYxaC0xek0xMyA3aDF2MWgtMXpNMiA4aDF2MWgtMXpNMTMgOGgxdjFoLTF6TTIgOWgxdjFoLTF6TTEzIDloMXYxaC0xek0zIDEwaDF2MWgtMXpNMTIgMTBoMXYxaC0xek00IDExaDF2MWgtMXpNMTEgMTFoMXYxaC0xek01IDEyaDZ2MWgtNnoiLz48cGF0aCBmaWxsPSIjZDZkNmQ2IiBkPSJNNSAyaDR2MWgtNHpNNCAzaDF2MWgtMXpNMyA0aDF2MWgtMXpNMyA1aDF2MWgtMXpNMyA2aDF2MWgtMXpNMyA3aDF2MWgtMXpNMyA4aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjOWE5YTlhIiBkPSJNOSAyaDJ2MWgtMnpNMTEgM2gxdjFoLTF6TTEyIDRoMXYxaC0xek0xMiA1aDF2MWgtMXpNMTIgNmgxdjFoLTF6TTEyIDdoMXYxaC0xek0xMiA4aDF2MWgtMXpNMyA5aDF2MWgtMXpNMTIgOWgxdjFoLTF6TTQgMTBoMXYxaC0xek0xMSAxMGgxdjFoLTF6TTUgMTFoNnYxaC02eiIvPjxwYXRoIGZpbGw9IiMyYTJhMmEiIGQ9Ik01IDNoNnYxaC02ek00IDRoOHYxaC04ek00IDVoNHYxaC00ek0xMCA1aDJ2MWgtMnpNNCA2aDN2MWgtM3pNOSA2aDN2MWgtM3pNNCA3aDN2MWgtM3pNOCA3aDR2MWgtNHpNNCA4aDJ2MWgtMnpNOCA4aDR2MWgtNHpNNCA5aDh2MWgtOHpNNSAxMGg2djFoLTZ6Ii8+PHBhdGggZmlsbD0iI2UzMjYyZSIgZD0iTTggNWgydjFoLTJ6TTcgNmgydjFoLTJ6Ii8+PHBhdGggZmlsbD0iI2YyZjJmMiIgZD0iTTcgN2gxdjFoLTF6TTYgOGgydjFoLTJ6Ii8+PC9zdmc+")}
+.i-diamond{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjMGMzYjQ1IiBkPSJNNCAxaDh2MWgtOHpNMyAyaDF2MWgtMXpNMTIgMmgxdjFoLTF6TTIgM2gxdjFoLTF6TTEzIDNoMXYxaC0xek0xIDRoMXYxaC0xek0xNCA0aDF2MWgtMXpNMSA1aDE0djFoLTE0ek0yIDZoMXYxaC0xek0xMyA2aDF2MWgtMXpNMyA3aDF2MWgtMXpNMTIgN2gxdjFoLTF6TTQgOGgxdjFoLTF6TTExIDhoMXYxaC0xek01IDloMXYxaC0xek0xMCA5aDF2MWgtMXpNNiAxMGgxdjFoLTF6TTkgMTBoMXYxaC0xek03IDExaDJ2MWgtMnoiLz48cGF0aCBmaWxsPSIjZTRmZmZlIiBkPSJNNCAyaDJ2MWgtMnpNMyAzaDJ2MWgtMnpNMiA0aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjNGJlM2YwIiBkPSJNNiAyaDR2MWgtNHpNNSAzaDZ2MWgtNnpNMyA0aDl2MWgtOXpNMyA2aDh2MWgtOHpNNCA3aDZ2MWgtNnpNNiA4aDN2MWgtM3pNNyA5aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjMmNjMmQzIiBkPSJNMTAgMmgydjFoLTJ6TTExIDNoMnYxaC0yek0xMiA0aDJ2MWgtMnpNMTEgNmgydjFoLTJ6TTEwIDdoMnYxaC0yek01IDhoMXYxaC0xek05IDhoMnYxaC0yek02IDloMXYxaC0xek04IDloMnYxaC0yek03IDEwaDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjMWE5N2E4IiBkPSJNOCAxMGgxdjFoLTF6Ii8+PC9zdmc+")}
+.i-emerald{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjMGEzYjFjIiBkPSJNNiAxaDR2MWgtNHpNNSAyaDF2MWgtMXpNMTAgMmgxdjFoLTF6TTQgM2gxdjFoLTF6TTExIDNoMXYxaC0xek0zIDRoMXYxaC0xek0xMiA0aDF2MWgtMXpNMiA1aDF2MWgtMXpNMTMgNWgxdjFoLTF6TTIgNmgxdjFoLTF6TTEzIDZoMXYxaC0xek0yIDdoMXYxaC0xek0xMyA3aDF2MWgtMXpNMiA4aDF2MWgtMXpNMTMgOGgxdjFoLTF6TTIgOWgxdjFoLTF6TTEzIDloMXYxaC0xek0zIDEwaDF2MWgtMXpNMTIgMTBoMXYxaC0xek00IDExaDF2MWgtMXpNMTEgMTFoMXYxaC0xek01IDEyaDF2MWgtMXpNMTAgMTJoMXYxaC0xek02IDEzaDR2MWgtNHoiLz48cGF0aCBmaWxsPSIjYjhmZmQ2IiBkPSJNNiAyaDJ2MWgtMnpNNSAzaDJ2MWgtMnpNNCA0aDF2MWgtMXpNMyA1aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjMTdkODYwIiBkPSJNOCAyaDJ2MWgtMnpNNyAzaDN2MWgtM3pNNSA0aDZ2MWgtNnpNNCA1aDd2MWgtN3pNMyA2aDh2MWgtOHpNMyA3aDd2MWgtN3pNNCA4aDZ2MWgtNnpNNSA5aDR2MWgtNHpNNiAxMGgydjFoLTJ6Ii8+PHBhdGggZmlsbD0iIzExYjM0ZiIgZD0iTTEwIDNoMXYxaC0xek0xMSA0aDF2MWgtMXpNMTEgNWgydjFoLTJ6TTExIDZoMnYxaC0yek0xMCA3aDJ2MWgtMnpNMyA4aDF2MWgtMXpNMTAgOGgydjFoLTJ6TTMgOWgydjFoLTJ6TTkgOWgydjFoLTJ6TTQgMTBoMnYxaC0yek04IDEwaDJ2MWgtMnpNNSAxMWg0djFoLTR6Ii8+PHBhdGggZmlsbD0iIzBjOGYzZSIgZD0iTTEyIDdoMXYxaC0xek0xMiA4aDF2MWgtMXpNMTEgOWgydjFoLTJ6TTEwIDEwaDJ2MWgtMnpNOSAxMWgydjFoLTJ6TTYgMTJoNHYxaC00eiIvPjwvc3ZnPg==")}
+.i-gold{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjNWEzYTAwIiBkPSJNNSAyaDZ2MWgtNnpNNCAzaDF2MWgtMXpNMTEgM2gxdjFoLTF6TTMgNGgxdjFoLTF6TTEyIDRoMXYxaC0xek0yIDVoMXYxaC0xek02IDVoNHYxaC00ek0xMyA1aDF2MWgtMXpNMiA2aDF2MWgtMXpNNSA2aDF2MWgtMXpNMTAgNmgxdjFoLTF6TTEzIDZoMXYxaC0xek0yIDdoMXYxaC0xek01IDdoMXYxaC0xek0xMCA3aDF2MWgtMXpNMTMgN2gxdjFoLTF6TTIgOGgxdjFoLTF6TTUgOGgxdjFoLTF6TTEwIDhoMXYxaC0xek0xMyA4aDF2MWgtMXpNMiA5aDF2MWgtMXpNNiA5aDR2MWgtNHpNMTMgOWgxdjFoLTF6TTMgMTBoMXYxaC0xek0xMiAxMGgxdjFoLTF6TTQgMTFoMXYxaC0xek0xMSAxMWgxdjFoLTF6TTUgMTJoNnYxaC02eiIvPjxwYXRoIGZpbGw9IiNmZmY3YzIiIGQ9Ik01IDNoMnYxaC0yek00IDRoMXYxaC0xek0zIDVoMXYxaC0xek03IDdoMnYxaC0yeiIvPjxwYXRoIGZpbGw9IiNmY2QzNGQiIGQ9Ik03IDNoM3YxaC0zek01IDRoNnYxaC02ek00IDVoMnYxaC0yek0xMCA1aDJ2MWgtMnpNMyA2aDJ2MWgtMnpNMTEgNmgxdjFoLTF6TTMgN2gydjFoLTJ6TTMgOGgydjFoLTJ6TTQgOWgydjFoLTJ6TTUgMTBoNHYxaC00eiIvPjxwYXRoIGZpbGw9IiNmMGI0MjkiIGQ9Ik0xMCAzaDF2MWgtMXpNMTEgNGgxdjFoLTF6TTEyIDVoMXYxaC0xek02IDZoNHYxaC00ek0xMiA2aDF2MWgtMXpNNiA3aDF2MWgtMXpNOSA3aDF2MWgtMXpNMTEgN2gxdjFoLTF6TTYgOGg0djFoLTR6TTExIDhoMXYxaC0xek0zIDloMXYxaC0xek0xMCA5aDJ2MWgtMnpNNCAxMGgxdjFoLTF6TTkgMTBoMnYxaC0yek01IDExaDR2MWgtNHoiLz48cGF0aCBmaWxsPSIjYzk4YTBiIiBkPSJNMTIgN2gxdjFoLTF6TTEyIDhoMXYxaC0xek0xMiA5aDF2MWgtMXpNMTEgMTBoMXYxaC0xek05IDExaDJ2MWgtMnoiLz48L3N2Zz4=")}
+.i-heart{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjMWEwMDAwIiBkPSJNMyAyaDN2MWgtM3pNOSAyaDN2MWgtM3pNMiAzaDF2MWgtMXpNNiAzaDF2MWgtMXpNOCAzaDF2MWgtMXpNMTIgM2gxdjFoLTF6TTEgNGgxdjFoLTF6TTcgNGgxdjFoLTF6TTEzIDRoMXYxaC0xek0xIDVoMXYxaC0xek0xMyA1aDF2MWgtMXpNMSA2aDF2MWgtMXpNMTMgNmgxdjFoLTF6TTEgN2gxdjFoLTF6TTEzIDdoMXYxaC0xek0yIDhoMXYxaC0xek0xMiA4aDF2MWgtMXpNMyA5aDF2MWgtMXpNMTEgOWgxdjFoLTF6TTQgMTBoMXYxaC0xek0xMCAxMGgxdjFoLTF6TTUgMTFoMXYxaC0xek05IDExaDF2MWgtMXpNNiAxMmgxdjFoLTF6TTggMTJoMXYxaC0xek03IDEzaDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZmZiM2I4IiBkPSJNMyAzaDJ2MWgtMnpNMiA0aDJ2MWgtMnpNMiA1aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZmYxZjJlIiBkPSJNNSAzaDF2MWgtMXpNOSAzaDN2MWgtM3pNNCA0aDN2MWgtM3pNOCA0aDR2MWgtNHpNMyA1aDl2MWgtOXpNMiA2aDEwdjFoLTEwek0yIDdoOXYxaC05ek0zIDhoOHYxaC04ek00IDloNnYxaC02ek01IDEwaDR2MWgtNHpNNiAxMWgydjFoLTJ6Ii8+PHBhdGggZmlsbD0iI2IzMGQxOCIgZD0iTTEyIDRoMXYxaC0xek0xMiA1aDF2MWgtMXpNMTIgNmgxdjFoLTF6TTExIDdoMnYxaC0yek0xMSA4aDF2MWgtMXpNMTAgOWgxdjFoLTF6TTkgMTBoMXYxaC0xek04IDExaDF2MWgtMXpNNyAxMmgxdjFoLTF6Ii8+PC9zdmc+")}
+.i-key{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjNGEzMDAwIiBkPSJNMiAyaDR2MWgtNHpNMSAzaDF2MWgtMXpNNiAzaDF2MWgtMXpNMCA0aDF2MWgtMXpNMyA0aDJ2MWgtMnpNNyA0aDF2MWgtMXpNMCA1aDF2MWgtMXpNMiA1aDF2MWgtMXpNNSA1aDF2MWgtMXpNNyA1aDd2MWgtN3pNMCA2aDF2MWgtMXpNMiA2aDF2MWgtMXpNNSA2aDF2MWgtMXpNMTQgNmgxdjFoLTF6TTAgN2gxdjFoLTF6TTMgN2gydjFoLTJ6TTcgN2g0djFoLTR6TTEyIDdoMXYxaC0xek0xNCA3aDF2MWgtMXpNMSA4aDF2MWgtMXpNNiA4aDF2MWgtMXpNMTAgOGgxdjFoLTF6TTEyIDhoM3YxaC0zek0yIDloNHYxaC00ek0xMCA5aDJ2MWgtMnoiLz48cGF0aCBmaWxsPSIjZmZmN2MyIiBkPSJNMiAzaDF2MWgtMXpNMSA0aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZmNkMzRkIiBkPSJNMyAzaDJ2MWgtMnpNMiA0aDF2MWgtMXpNNSA0aDF2MWgtMXpNMSA1aDF2MWgtMXpNNiA1aDF2MWgtMXpNMSA2aDF2MWgtMXpNNiA2aDd2MWgtN3pNMiA3aDF2MWgtMXpNNSA3aDF2MWgtMXpNMTEgN2gxdjFoLTF6Ii8+PHBhdGggZmlsbD0iI2M5OGEwYiIgZD0iTTUgM2gxdjFoLTF6TTYgNGgxdjFoLTF6TTEzIDZoMXYxaC0xek0xIDdoMXYxaC0xek02IDdoMXYxaC0xek0xMyA3aDF2MWgtMXpNMiA4aDR2MWgtNHpNMTEgOGgxdjFoLTF6Ii8+PC9zdmc+")}
+.i-map{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjM2EyYTEyIiBkPSJNMiAxaDEydjFoLTEyek0yIDJoMXYxaC0xek0xMyAyaDF2MWgtMXpNMiAzaDF2MWgtMXpNMTMgM2gxdjFoLTF6TTIgNGgxdjFoLTF6TTEzIDRoMXYxaC0xek0yIDVoMXYxaC0xek0xMyA1aDF2MWgtMXpNMiA2aDF2MWgtMXpNMTMgNmgxdjFoLTF6TTIgN2gxdjFoLTF6TTEzIDdoMXYxaC0xek0yIDhoMXYxaC0xek0xMyA4aDF2MWgtMXpNMiA5aDF2MWgtMXpNMTMgOWgxdjFoLTF6TTIgMTBoMXYxaC0xek0xMyAxMGgxdjFoLTF6TTIgMTFoMXYxaC0xek0xMyAxMWgxdjFoLTF6TTIgMTJoMTJ2MWgtMTJ6Ii8+PHBhdGggZmlsbD0iI2U4ZDdhOCIgZD0iTTMgMmg3djFoLTd6TTMgM2gxdjFoLTF6TTcgM2gydjFoLTJ6TTMgNGgxdjFoLTF6TTcgNGgxdjFoLTF6TTMgNWgydjFoLTJ6TTcgNWgxdjFoLTF6TTMgNmg2djFoLTZ6TTMgN2gydjFoLTJ6TTYgN2gzdjFoLTN6TTMgOGgxdjFoLTF6TTcgOGg0djFoLTR6TTMgOWgxdjFoLTF6TTggOWgzdjFoLTN6TTMgMTBoMnYxaC0yek03IDEwaDN2MWgtM3oiLz48cGF0aCBmaWxsPSIjYzliMDdhIiBkPSJNMTAgMmgzdjFoLTN6TTExIDNoMnYxaC0yek0xMiA0aDF2MWgtMXpNMTIgNWgxdjFoLTF6TTEyIDZoMXYxaC0xek0xMiA3aDF2MWgtMXpNMTEgOGgydjFoLTJ6TTExIDloMnYxaC0yek0xMCAxMGgzdjFoLTN6TTMgMTFoMTB2MWgtMTB6Ii8+PHBhdGggZmlsbD0iIzVmYTM0YSIgZD0iTTQgM2gzdjFoLTN6TTQgNGgzdjFoLTN6TTUgNWgydjFoLTJ6TTUgN2gxdjFoLTF6TTQgOGgzdjFoLTN6TTQgOWg0djFoLTR6TTUgMTBoMnYxaC0yeiIvPjxwYXRoIGZpbGw9IiM0YTdmZDAiIGQ9Ik05IDNoMnYxaC0yek04IDRoNHYxaC00ek04IDVoNHYxaC00ek0xMCA2aDJ2MWgtMnpNMTEgN2gxdjFoLTF6Ii8+PHBhdGggZmlsbD0iI2MwMzkyYiIgZD0iTTkgNmgxdjFoLTF6TTkgN2gydjFoLTJ6Ii8+PC9zdmc+")}
+.i-pickaxe{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjMWQxZDFkIiBkPSJNNCAwaDd2MWgtN3pNMyAxaDF2MWgtMXpNMTEgMWgxdjFoLTF6TTQgMmg1djFoLTV6TTExIDJoMXYxaC0xek04IDNoMXYxaC0xek0xMiAzaDF2MWgtMXpNNyA0aDF2MWgtMXpNOSA0aDF2MWgtMXpNMTEgNGgxdjFoLTF6TTEzIDRoMXYxaC0xek02IDVoMXYxaC0xek04IDVoMXYxaC0xek0xMiA1aDF2MWgtMXpNMTQgNWgxdjFoLTF6TTUgNmgxdjFoLTF6TTcgNmgxdjFoLTF6TTEyIDZoMXYxaC0xek0xNCA2aDF2MWgtMXpNNCA3aDF2MWgtMXpNNiA3aDF2MWgtMXpNMTMgN2gydjFoLTJ6TTMgOGgxdjFoLTF6TTUgOGgxdjFoLTF6TTIgOWgxdjFoLTF6TTQgOWgxdjFoLTF6TTEgMTBoMXYxaC0xek0zIDEwaDF2MWgtMXpNMCAxMWgxdjFoLTF6TTIgMTFoMXYxaC0xek0wIDEyaDJ2MWgtMnoiLz48cGF0aCBmaWxsPSIjYTZmM2ZmIiBkPSJNNCAxaDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjNGJlM2YwIiBkPSJNNSAxaDV2MWgtNXpNOSAyaDF2MWgtMXpNMTAgM2gxdjFoLTF6TTEyIDRoMXYxaC0xeiIvPjxwYXRoIGZpbGw9IiMxYTk3YTgiIGQ9Ik0xMCAxaDF2MWgtMXpNMTAgMmgxdjFoLTF6TTExIDNoMXYxaC0xek0xMyA1aDF2MWgtMXpNMTMgNmgxdjFoLTF6Ii8+PHBhdGggZmlsbD0iIzhhNWEyYiIgZD0iTTkgM2gxdjFoLTF6TTggNGgxdjFoLTF6TTcgNWgxdjFoLTF6TTYgNmgxdjFoLTF6TTUgN2gxdjFoLTF6TTQgOGgxdjFoLTF6TTMgOWgxdjFoLTF6Ii8+PHBhdGggZmlsbD0iIzVhM2ExYSIgZD0iTTIgMTBoMXYxaC0xek0xIDExaDF2MWgtMXoiLz48L3N2Zz4=")}
+.i-potion{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjMWQxZDFkIiBkPSJNNiAwaDR2MWgtNHpNNiAxaDF2MWgtMXpNOSAxaDF2MWgtMXpNNiAyaDF2MWgtMXpNOSAyaDF2MWgtMXpNNSAzaDF2MWgtMXpNMTAgM2gxdjFoLTF6TTYgNGgxdjFoLTF6TTkgNGgxdjFoLTF6TTYgNWgxdjFoLTF6TTkgNWgxdjFoLTF6TTUgNmgxdjFoLTF6TTEwIDZoMXYxaC0xek00IDdoMXYxaC0xek0xMSA3aDF2MWgtMXpNMyA4aDF2MWgtMXpNMTIgOGgxdjFoLTF6TTMgOWgxdjFoLTF6TTEyIDloMXYxaC0xek0zIDEwaDF2MWgtMXpNMTIgMTBoMXYxaC0xek0zIDExaDF2MWgtMXpNMTIgMTFoMXYxaC0xek00IDEyaDF2MWgtMXpNMTEgMTJoMXYxaC0xek01IDEzaDZ2MWgtNnoiLz48cGF0aCBmaWxsPSIjOGE1YTJiIiBkPSJNNyAxaDJ2MWgtMnpNNyAyaDJ2MWgtMnoiLz48cGF0aCBmaWxsPSIjZGNlOWY3IiBkPSJNNiAzaDR2MWgtNHpNNyA0aDJ2MWgtMnpNNyA1aDJ2MWgtMnpNNiA2aDF2MWgtMXpNOCA2aDJ2MWgtMnpNNSA3aDF2MWgtMXpNMTAgN2gxdjFoLTF6TTQgOGgxdjFoLTF6TTExIDhoMXYxaC0xek00IDloMXYxaC0xek0xMSA5aDF2MWgtMXpNNCAxMGgxdjFoLTF6TTExIDEwaDF2MWgtMXpNNCAxMWgxdjFoLTF6TTExIDExaDF2MWgtMXpNNSAxMmgxdjFoLTF6TTEwIDEyaDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZmZmZmZmIiBkPSJNNyA2aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjOGZiNGZmIiBkPSJNNiA3aDF2MWgtMXpNNSA4aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjM2Y3NmU0IiBkPSJNNyA3aDN2MWgtM3pNNiA4aDV2MWgtNXpNNSA5aDZ2MWgtNnpNNSAxMGg2djFoLTZ6TTUgMTFoNXYxaC01ek02IDEyaDN2MWgtM3oiLz48cGF0aCBmaWxsPSIjMmE0ZWEwIiBkPSJNMTAgMTFoMXYxaC0xek05IDEyaDF2MWgtMXoiLz48L3N2Zz4=")}
+.i-potion-gold{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjMWQxZDFkIiBkPSJNNiAwaDR2MWgtNHpNNiAxaDF2MWgtMXpNOSAxaDF2MWgtMXpNNiAyaDF2MWgtMXpNOSAyaDF2MWgtMXpNNSAzaDF2MWgtMXpNMTAgM2gxdjFoLTF6TTYgNGgxdjFoLTF6TTkgNGgxdjFoLTF6TTYgNWgxdjFoLTF6TTkgNWgxdjFoLTF6TTUgNmgxdjFoLTF6TTEwIDZoMXYxaC0xek00IDdoMXYxaC0xek0xMSA3aDF2MWgtMXpNMyA4aDF2MWgtMXpNMTIgOGgxdjFoLTF6TTMgOWgxdjFoLTF6TTEyIDloMXYxaC0xek0zIDEwaDF2MWgtMXpNMTIgMTBoMXYxaC0xek0zIDExaDF2MWgtMXpNMTIgMTFoMXYxaC0xek00IDEyaDF2MWgtMXpNMTEgMTJoMXYxaC0xek01IDEzaDZ2MWgtNnoiLz48cGF0aCBmaWxsPSIjOGE1YTJiIiBkPSJNNyAxaDJ2MWgtMnpNNyAyaDJ2MWgtMnoiLz48cGF0aCBmaWxsPSIjZGNlOWY3IiBkPSJNNiAzaDR2MWgtNHpNNyA0aDJ2MWgtMnpNNyA1aDJ2MWgtMnpNNiA2aDF2MWgtMXpNOCA2aDJ2MWgtMnpNNSA3aDF2MWgtMXpNMTAgN2gxdjFoLTF6TTQgOGgxdjFoLTF6TTExIDhoMXYxaC0xek00IDloMXYxaC0xek0xMSA5aDF2MWgtMXpNNCAxMGgxdjFoLTF6TTExIDEwaDF2MWgtMXpNNCAxMWgxdjFoLTF6TTExIDExaDF2MWgtMXpNNSAxMmgxdjFoLTF6TTEwIDEyaDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZmZmZmZmIiBkPSJNNyA2aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZmZmMGE4IiBkPSJNNiA3aDF2MWgtMXpNNSA4aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZTZiMzI0IiBkPSJNNyA3aDN2MWgtM3pNNiA4aDV2MWgtNXpNNSA5aDZ2MWgtNnpNNSAxMGg2djFoLTZ6TTUgMTFoNXYxaC01ek02IDEyaDN2MWgtM3oiLz48cGF0aCBmaWxsPSIjYTM3YTBmIiBkPSJNMTAgMTFoMXYxaC0xek05IDEyaDF2MWgtMXoiLz48L3N2Zz4=")}
+.i-potion-green{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjMWQxZDFkIiBkPSJNNiAwaDR2MWgtNHpNNiAxaDF2MWgtMXpNOSAxaDF2MWgtMXpNNiAyaDF2MWgtMXpNOSAyaDF2MWgtMXpNNSAzaDF2MWgtMXpNMTAgM2gxdjFoLTF6TTYgNGgxdjFoLTF6TTkgNGgxdjFoLTF6TTYgNWgxdjFoLTF6TTkgNWgxdjFoLTF6TTUgNmgxdjFoLTF6TTEwIDZoMXYxaC0xek00IDdoMXYxaC0xek0xMSA3aDF2MWgtMXpNMyA4aDF2MWgtMXpNMTIgOGgxdjFoLTF6TTMgOWgxdjFoLTF6TTEyIDloMXYxaC0xek0zIDEwaDF2MWgtMXpNMTIgMTBoMXYxaC0xek0zIDExaDF2MWgtMXpNMTIgMTFoMXYxaC0xek00IDEyaDF2MWgtMXpNMTEgMTJoMXYxaC0xek01IDEzaDZ2MWgtNnoiLz48cGF0aCBmaWxsPSIjOGE1YTJiIiBkPSJNNyAxaDJ2MWgtMnpNNyAyaDJ2MWgtMnoiLz48cGF0aCBmaWxsPSIjZGNlOWY3IiBkPSJNNiAzaDR2MWgtNHpNNyA0aDJ2MWgtMnpNNyA1aDJ2MWgtMnpNNiA2aDF2MWgtMXpNOCA2aDJ2MWgtMnpNNSA3aDF2MWgtMXpNMTAgN2gxdjFoLTF6TTQgOGgxdjFoLTF6TTExIDhoMXYxaC0xek00IDloMXYxaC0xek0xMSA5aDF2MWgtMXpNNCAxMGgxdjFoLTF6TTExIDEwaDF2MWgtMXpNNCAxMWgxdjFoLTF6TTExIDExaDF2MWgtMXpNNSAxMmgxdjFoLTF6TTEwIDEyaDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZmZmZmZmIiBkPSJNNyA2aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjYThmNThhIiBkPSJNNiA3aDF2MWgtMXpNNSA4aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjNGZiZjJhIiBkPSJNNyA3aDN2MWgtM3pNNiA4aDV2MWgtNXpNNSA5aDZ2MWgtNnpNNSAxMGg2djFoLTZ6TTUgMTFoNXYxaC01ek02IDEyaDN2MWgtM3oiLz48cGF0aCBmaWxsPSIjMmY3ZTE3IiBkPSJNMTAgMTFoMXYxaC0xek05IDEyaDF2MWgtMXoiLz48L3N2Zz4=")}
+.i-potion-pink{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjMWQxZDFkIiBkPSJNNiAwaDR2MWgtNHpNNiAxaDF2MWgtMXpNOSAxaDF2MWgtMXpNNiAyaDF2MWgtMXpNOSAyaDF2MWgtMXpNNSAzaDF2MWgtMXpNMTAgM2gxdjFoLTF6TTYgNGgxdjFoLTF6TTkgNGgxdjFoLTF6TTYgNWgxdjFoLTF6TTkgNWgxdjFoLTF6TTUgNmgxdjFoLTF6TTEwIDZoMXYxaC0xek00IDdoMXYxaC0xek0xMSA3aDF2MWgtMXpNMyA4aDF2MWgtMXpNMTIgOGgxdjFoLTF6TTMgOWgxdjFoLTF6TTEyIDloMXYxaC0xek0zIDEwaDF2MWgtMXpNMTIgMTBoMXYxaC0xek0zIDExaDF2MWgtMXpNMTIgMTFoMXYxaC0xek00IDEyaDF2MWgtMXpNMTEgMTJoMXYxaC0xek01IDEzaDZ2MWgtNnoiLz48cGF0aCBmaWxsPSIjOGE1YTJiIiBkPSJNNyAxaDJ2MWgtMnpNNyAyaDJ2MWgtMnoiLz48cGF0aCBmaWxsPSIjZGNlOWY3IiBkPSJNNiAzaDR2MWgtNHpNNyA0aDJ2MWgtMnpNNyA1aDJ2MWgtMnpNNiA2aDF2MWgtMXpNOCA2aDJ2MWgtMnpNNSA3aDF2MWgtMXpNMTAgN2gxdjFoLTF6TTQgOGgxdjFoLTF6TTExIDhoMXYxaC0xek00IDloMXYxaC0xek0xMSA5aDF2MWgtMXpNNCAxMGgxdjFoLTF6TTExIDEwaDF2MWgtMXpNNCAxMWgxdjFoLTF6TTExIDExaDF2MWgtMXpNNSAxMmgxdjFoLTF6TTEwIDEyaDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZmZmZmZmIiBkPSJNNyA2aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZmZiMGVlIiBkPSJNNiA3aDF2MWgtMXpNNSA4aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZTY1Y2M2IiBkPSJNNyA3aDN2MWgtM3pNNiA4aDV2MWgtNXpNNSA5aDZ2MWgtNnpNNSAxMGg2djFoLTZ6TTUgMTFoNXYxaC01ek02IDEyaDN2MWgtM3oiLz48cGF0aCBmaWxsPSIjYTMzMzg5IiBkPSJNMTAgMTFoMXYxaC0xek05IDEyaDF2MWgtMXoiLz48L3N2Zz4=")}
+.i-potion-red{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjMWQxZDFkIiBkPSJNNiAwaDR2MWgtNHpNNiAxaDF2MWgtMXpNOSAxaDF2MWgtMXpNNiAyaDF2MWgtMXpNOSAyaDF2MWgtMXpNNSAzaDF2MWgtMXpNMTAgM2gxdjFoLTF6TTYgNGgxdjFoLTF6TTkgNGgxdjFoLTF6TTYgNWgxdjFoLTF6TTkgNWgxdjFoLTF6TTUgNmgxdjFoLTF6TTEwIDZoMXYxaC0xek00IDdoMXYxaC0xek0xMSA3aDF2MWgtMXpNMyA4aDF2MWgtMXpNMTIgOGgxdjFoLTF6TTMgOWgxdjFoLTF6TTEyIDloMXYxaC0xek0zIDEwaDF2MWgtMXpNMTIgMTBoMXYxaC0xek0zIDExaDF2MWgtMXpNMTIgMTFoMXYxaC0xek00IDEyaDF2MWgtMXpNMTEgMTJoMXYxaC0xek01IDEzaDZ2MWgtNnoiLz48cGF0aCBmaWxsPSIjOGE1YTJiIiBkPSJNNyAxaDJ2MWgtMnpNNyAyaDJ2MWgtMnoiLz48cGF0aCBmaWxsPSIjZGNlOWY3IiBkPSJNNiAzaDR2MWgtNHpNNyA0aDJ2MWgtMnpNNyA1aDJ2MWgtMnpNNiA2aDF2MWgtMXpNOCA2aDJ2MWgtMnpNNSA3aDF2MWgtMXpNMTAgN2gxdjFoLTF6TTQgOGgxdjFoLTF6TTExIDhoMXYxaC0xek00IDloMXYxaC0xek0xMSA5aDF2MWgtMXpNNCAxMGgxdjFoLTF6TTExIDEwaDF2MWgtMXpNNCAxMWgxdjFoLTF6TTExIDExaDF2MWgtMXpNNSAxMmgxdjFoLTF6TTEwIDEyaDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZmZmZmZmIiBkPSJNNyA2aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZmY4ZjhhIiBkPSJNNiA3aDF2MWgtMXpNNSA4aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZTAzMTJmIiBkPSJNNyA3aDN2MWgtM3pNNiA4aDV2MWgtNXpNNSA5aDZ2MWgtNnpNNSAxMGg2djFoLTZ6TTUgMTFoNXYxaC01ek02IDEyaDN2MWgtM3oiLz48cGF0aCBmaWxsPSIjOWUxZDFiIiBkPSJNMTAgMTFoMXYxaC0xek05IDEyaDF2MWgtMXoiLz48L3N2Zz4=")}
+.i-shield{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjMWQxZDFkIiBkPSJNMiAxaDEydjFoLTEyek0yIDJoMXYxaC0xek0xMyAyaDF2MWgtMXpNMiAzaDF2MWgtMXpNMTMgM2gxdjFoLTF6TTIgNGgxdjFoLTF6TTEzIDRoMXYxaC0xek0yIDVoMXYxaC0xek0xMyA1aDF2MWgtMXpNMiA2aDF2MWgtMXpNMTMgNmgxdjFoLTF6TTIgN2gxdjFoLTF6TTEzIDdoMXYxaC0xek0yIDhoMXYxaC0xek0xMyA4aDF2MWgtMXpNMyA5aDF2MWgtMXpNMTIgOWgxdjFoLTF6TTMgMTBoMXYxaC0xek0xMiAxMGgxdjFoLTF6TTQgMTFoMXYxaC0xek0xMSAxMWgxdjFoLTF6TTUgMTJoMXYxaC0xek0xMCAxMmgxdjFoLTF6TTYgMTNoNHYxaC00eiIvPjxwYXRoIGZpbGw9IiNjOGM4YzgiIGQ9Ik0zIDJoMTB2MWgtMTB6TTMgM2gxdjFoLTF6TTMgNGgxdjFoLTF6TTMgNWgxdjFoLTF6TTMgNmgxdjFoLTF6TTMgN2gxdjFoLTF6TTMgOGgxdjFoLTF6TTQgOWgxdjFoLTF6TTQgMTBoMXYxaC0xek01IDExaDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjZDZhMjVhIiBkPSJNNCAzaDN2MWgtM3pNNCA0aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjYjU4MjNmIiBkPSJNNyAzaDR2MWgtNHpNNSA0aDZ2MWgtNnpNNCA1aDd2MWgtN3pNNCA2aDd2MWgtN3pNNCA3aDd2MWgtN3pNNCA4aDZ2MWgtNnpNNSA5aDV2MWgtNXpNNiAxMGgzdjFoLTN6Ii8+PHBhdGggZmlsbD0iIzdhNTMyNiIgZD0iTTExIDNoMXYxaC0xek0xMSA0aDF2MWgtMXpNMTEgNWgxdjFoLTF6TTExIDZoMXYxaC0xek0xMSA3aDF2MWgtMXpNMTAgOGgydjFoLTJ6TTEwIDloMXYxaC0xek01IDEwaDF2MWgtMXpNOSAxMGgydjFoLTJ6TTYgMTFoNHYxaC00eiIvPjxwYXRoIGZpbGw9IiM4YThhOGEiIGQ9Ik0xMiAzaDF2MWgtMXpNMTIgNGgxdjFoLTF6TTEyIDVoMXYxaC0xek0xMiA2aDF2MWgtMXpNMTIgN2gxdjFoLTF6TTEyIDhoMXYxaC0xek0xMSA5aDF2MWgtMXpNMTEgMTBoMXYxaC0xek0xMCAxMWgxdjFoLTF6TTYgMTJoNHYxaC00eiIvPjwvc3ZnPg==")}
+.i-sword{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjMWQxZDFkIiBkPSJNMTIgMGgzdjFoLTN6TTExIDFoMXYxaC0xek0xNCAxaDF2MWgtMXpNMTAgMmgxdjFoLTF6TTE0IDJoMXYxaC0xek05IDNoMXYxaC0xek0xMyAzaDF2MWgtMXpNOCA0aDF2MWgtMXpNMTIgNGgxdjFoLTF6TTcgNWgxdjFoLTF6TTExIDVoMXYxaC0xek02IDZoMXYxaC0xek0xMCA2aDF2MWgtMXpNMiA3aDJ2MWgtMnpNNSA3aDF2MWgtMXpNOSA3aDF2MWgtMXpNMiA4aDF2MWgtMXpNNCA4aDF2MWgtMXpNOCA4aDF2MWgtMXpNMyA5aDF2MWgtMXpNNyA5aDF2MWgtMXpNNCAxMGgxdjFoLTF6TTYgMTBoMXYxaC0xek0zIDExaDF2MWgtMXpNNSAxMWgxdjFoLTF6TTcgMTFoMXYxaC0xek0yIDEyaDF2MWgtMXpNNCAxMmgxdjFoLTF6TTYgMTJoMXYxaC0xek04IDEyaDF2MWgtMXpNMSAxM2gxdjFoLTF6TTMgMTNoMXYxaC0xek03IDEzaDJ2MWgtMnpNMSAxNGgydjFoLTJ6Ii8+PHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTEyIDFoMXYxaC0xek0xMSAyaDF2MWgtMXpNMTAgM2gxdjFoLTF6TTkgNGgxdjFoLTF6TTggNWgxdjFoLTF6TTcgNmgxdjFoLTF6TTYgN2gxdjFoLTF6TTUgOGgxdjFoLTF6Ii8+PHBhdGggZmlsbD0iI2U4ZThlOCIgZD0iTTEzIDFoMXYxaC0xek0xMiAyaDF2MWgtMXpNMTEgM2gxdjFoLTF6TTEwIDRoMXYxaC0xek05IDVoMXYxaC0xek04IDZoMXYxaC0xek03IDdoMXYxaC0xek02IDhoMXYxaC0xek01IDloMXYxaC0xeiIvPjxwYXRoIGZpbGw9IiNhOWE5YTkiIGQ9Ik0xMyAyaDF2MWgtMXpNMTIgM2gxdjFoLTF6TTExIDRoMXYxaC0xek0xMCA1aDF2MWgtMXpNOSA2aDF2MWgtMXpNOCA3aDF2MWgtMXpNNyA4aDF2MWgtMXpNNiA5aDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjYzk5YTJlIiBkPSJNMyA4aDF2MWgtMXpNNCA5aDF2MWgtMXpNNSAxMGgxdjFoLTF6TTYgMTFoMXYxaC0xek03IDEyaDF2MWgtMXoiLz48cGF0aCBmaWxsPSIjNmI0YTJiIiBkPSJNNCAxMWgxdjFoLTF6TTMgMTJoMXYxaC0xeiIvPjxwYXRoIGZpbGw9IiMzYjJhMWEiIGQ9Ik0yIDEzaDF2MWgtMXoiLz48L3N2Zz4=")}

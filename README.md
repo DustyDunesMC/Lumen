@@ -60,12 +60,23 @@ it. See [For plugin developers](#for-plugin-developers).
   `uiengine:menu/open`, from a page, `/playsound` or any plugin. Names are lower
   case. Restart after adding one, so the pack is built again.
 
-A new `pages/` folder starts with examples: `menu`, `rules`, `shop`, and
-`market`, a night-market trader's stall that shows off hover tooltips, a
-click-to-showcase item stand (radio inputs, no JavaScript), pixel-art item
-sprites and pre-rendered 3D models, and a Trade button that runs a console
-`give` with item components. Try `/mcgui open market`. `market-overlay` and
-`market-blur` are the same stall as an overlay, with the world round it.
+A new `pages/` folder starts with six pages, each a different look on a
+different background, and each says in a comment at its top how it is made:
+
+| Page | Look | Behind it |
+|---|---|---|
+| `menu` | the game's own, from `minecraft.css` (the kit [mcgui.dev](https://mcgui.dev) builds with) | the world, blurred |
+| `shop` | a dark storefront with three shelves as tabs | nothing: it fills the screen |
+| `quests` | an open journal on paper, in a serif | nothing: it fills the screen |
+| `rules` | a light sheet down one side, with a tick box before Accept | the world, dimmed |
+| `profile` | a small card of live values (`{health}`, `{x}`, `{world}`) | the world, untouched |
+| `lantern` | Lantern Drift, a one-button game a [script](#scripts) draws on a canvas, 30 times a second | nothing: it fills the screen |
+
+Try `/mcgui open menu`: it leads to the other five. None needs a picture file,
+only the game has a script, and no button hands out anything until you give it a
+command. The
+pages MC GUI shipped before 0.9.0 (the night market among them) are in
+[`examples/classic`](examples/classic): copy any into `pages/` to use it.
 
 ## Commands
 

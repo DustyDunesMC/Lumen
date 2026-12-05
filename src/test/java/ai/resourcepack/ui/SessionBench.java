@@ -21,7 +21,7 @@ public final class SessionBench {
     private record Size(String name, int cols, int rows, double height) {}
 
     public static void main(String[] args) throws Exception {
-        Path shipped = Path.of(System.getProperty("shipped", "src/main/resources/pages"));
+        Path shipped = Path.of(System.getProperty("shipped", "examples/classic"));
         String[] pages = System.getProperty("pages", "shop,rules").split(",");
         List<Size> sizes = new ArrayList<>();
         for (String s : System.getProperty("sizes", "4x3,16x9").split(",")) {
