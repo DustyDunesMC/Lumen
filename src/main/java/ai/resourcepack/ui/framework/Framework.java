@@ -16,6 +16,7 @@ import ai.resourcepack.ui.framework.net.Nms;
 import ai.resourcepack.ui.framework.net.Pipeline;
 import ai.resourcepack.ui.framework.net.ServerWire;
 import ai.resourcepack.ui.framework.net.SharedCompression;
+import ai.resourcepack.ui.framework.pack.JoinOrder;
 import ai.resourcepack.ui.framework.pack.MergeCheck;
 import ai.resourcepack.ui.framework.pack.ForeignShaders;
 import ai.resourcepack.ui.framework.pack.ResourcePack;
@@ -510,7 +511,24 @@ public final class Framework implements UIFramework, Listener {
         SiblingShaders seen = siblingShaders;
         if (seen == null) return;
         UUID id = player.getUniqueId();
-        pipeline.packPushes(player, push -> seen.pushed(id, push.id(), push.url(), push.hash()));
+        pipeline.packPushes(player, push -> {
+            seen.pushed(id, push.id(), push.url(), push.hash());
+            // Ours going out: whatever took it off before is answered.
+            if (ResourcePack.PACK_ID.equals(push.id())) wiped.remove(id);
+        }, popped -> {
+            // Another plugin took ours off this player's game (every pack at once, as setResourcePack does before it
+            // sends its own, or ours by its id): ours goes straight back, a tick later so it lands above theirs,
+            // not when the next page is asked for and refused. MC GUI itself never takes its pack off.
+            if (popped != null && !ResourcePack.PACK_ID.equals(popped)) return;
+            if (pack == null || !pack.offers() || awaitingOthers.contains(id) || !wiped.add(id)) return;
+            try {
+                Threads.onLater(plugin, player, () -> {
+                    if (wiped.remove(id) && player.isOnline() && Bukkit.getPlayer(id) == player) pack.send(player);
+                }, 2L);
+            } catch (IllegalStateException | IllegalArgumentException gone) {
+                // MC GUI stopped, or the player left, meanwhile.
+            }
+        });
     }
 
     @EventHandler
@@ -518,8 +536,68 @@ public final class Framework implements UIFramework, Listener {
         sender.reset(e.getPlayer().getUniqueId());
         // A Bedrock player (Geyser) cannot load a Java pack: none is offered, and walls show them plain map colours.
         boolean bedrock = Bedrock.joined(e.getPlayer());
-        if (pack != null && !bedrock) pack.send(e.getPlayer());
+        if (pack != null && !bedrock) sendAtJoin(e.getPlayer());
         readUses(e.getPlayer());
+    }
+
+    /**
+     * How long a join waits for another plugin's pack before ours is sent anyway (three seconds), where another
+     * plugin here sends one as players join ({@link JoinOrder}): ours after theirs is one loading screen, ours
+     * before it is two or three, since theirs may take ours off the game.
+     */
+    private static final long OTHERS_WAIT_TICKS = 60L;
+    /** How long after a join another plugin's pack still counts as one sent at join. */
+    private static final long JOIN_WINDOW_MILLIS = 20_000L;
+
+    /** Whether joins wait for another plugin's pack first: learned from one arriving after ours. */
+    private JoinOrder joinOrder;
+    /** Players whose join is waiting for another plugin's pack before ours is sent. */
+    private final java.util.Set<UUID> awaitingOthers = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** When each player's join sent ours, or began waiting to. */
+    private final Map<UUID, Long> joinedAt = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Players whose ours another plugin took off, until ours has gone out again (see watchPacks). */
+    private final java.util.Set<UUID> wiped = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private synchronized JoinOrder joinOrder() {
+        if (joinOrder == null) joinOrder = new JoinOrder(plugin.getDataFolder().toPath().resolve("cache").resolve("waits-for-other-packs.txt"));
+        return joinOrder;
+    }
+
+    private void sendAtJoin(Player player) {
+        UUID id = player.getUniqueId();
+        joinedAt.put(id, System.currentTimeMillis());
+        if (!pack.offers() || !joinOrder().waits()) {
+            pack.send(player);
+            return;
+        }
+        awaitingOthers.add(id);
+        Threads.onLater(plugin, player, () -> {
+            // The same session: a rejoin inside the wait has a wait of its own.
+            if (Bukkit.getPlayer(id) != player || !awaitingOthers.remove(id)) return;
+            if (joinOrder().waited(false)) {
+                plugin.getLogger().info("No other plugin has sent a resource pack at join for a while, so MC GUI sends its own at once again.");
+            }
+            pack.send(player);
+        }, OTHERS_WAIT_TICKS);
+    }
+
+    /**
+     * A pack that is not ours reached [player]. One of a plugin that is not ResourcePack AI's either ends a join that
+     * waited for it (ours goes now, above it), or, arriving just after ours at join, is remembered so the next join waits.
+     */
+    private void otherAccepted(Player player, UUID other) {
+        UUID id = player.getUniqueId();
+        if (Siblings.fromSibling(plugin, other)) return;
+        if (awaitingOthers.remove(id)) {
+            joinOrder().waited(true);
+            pack.send(player);
+            return;
+        }
+        Long joined = joinedAt.get(id);
+        if (joined != null && System.currentTimeMillis() - joined < JOIN_WINDOW_MILLIS && joinOrder().sawLate()) {
+            plugin.getLogger().info("Another plugin sent " + player.getName() + " a resource pack just after MC GUI did. From the next join on,"
+                    + " MC GUI waits up to three seconds for that pack and sends its own after it, so players get one loading screen.");
+        }
     }
 
     /** Clicks on a wall's frames, which only the clients have, read off [player]'s connection (see Pipeline.useEntities). */
@@ -530,6 +608,9 @@ public final class Framework implements UIFramework, Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         if (pack != null) pack.left(e.getPlayer().getUniqueId());
+        awaitingOthers.remove(e.getPlayer().getUniqueId());
+        joinedAt.remove(e.getPlayer().getUniqueId());
+        wiped.remove(e.getPlayer().getUniqueId());
         if (siblingShaders != null) siblingShaders.left(e.getPlayer().getUniqueId());
         Bedrock.left(e.getPlayer().getUniqueId());
         sender.reset(e.getPlayer().getUniqueId());
@@ -547,7 +628,10 @@ public final class Framework implements UIFramework, Listener {
             if (ours) pack.markAccepted(id);
             // Any other plugin's pack too: one that replaces our text shader (a HUD plugin's, whose shader may be
             // merged into ours) buries ours just as a sibling's does, and ours is sent again over it before a page.
-            else if (pack.offers()) siblingAccepted(e.getPlayer(), e.getID());
+            else if (pack.offers()) {
+                siblingAccepted(e.getPlayer(), e.getID());
+                otherAccepted(e.getPlayer(), e.getID());
+            }
         }
         // Merged into another plugin's pack, ours never arrives under its own id: that pack is ours too.
         if (!ours && !pack.mergedElsewhere()) return;
