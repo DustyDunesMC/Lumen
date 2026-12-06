@@ -4,6 +4,11 @@
 # This is the one workflow here on pull_request_target, which the action needs so it can comment and set a
 # status on a pull request from a fork. That is safe only because it never checks out or runs the pull
 # request's code. Do not add a checkout step to it.
+#
+# GitHub blocks pull_request_target in public repositories unless a policy allows it (enforced since
+# 2026-12-02). This repository has one, under Settings > Actions > Policies, that allows pull_request_target
+# and issue_comment for this file only. Without it every run of this workflow is a startup failure, and since
+# the branch rules require `cla`, no pull request can merge. A fork that keeps this workflow needs its own.
 name: cla
 
 on:
