@@ -57,7 +57,7 @@ class SharedRepaintsTest {
     }
 
     private static Page shipped(String name) throws IOException {
-        return Page.load(Path.of("src/main/resources/pages/" + name + ".html"), OFFLINE);
+        return Page.load(Path.of("examples/classic/" + name + ".html"), OFFLINE);
     }
 
     /** Elements with a :hover rule of their own and a box on the view, in document order. */

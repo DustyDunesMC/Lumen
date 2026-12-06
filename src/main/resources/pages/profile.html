@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile</title>
+<!--
+  An overlay with no tint at all (ui:overlay "none"): a card in the middle of the screen and the world,
+  exactly as it was, everywhere else. Good for anything small: a profile, a confirm box, a notice.
+
+  Every value on the card is one MC GUI fills in by itself, so it works on any server: {player}, {world},
+  {level}, {health}, {x} {y} {z} and {online}. ui:refresh reads them again every 2 seconds. With
+  PlaceholderAPI installed, %vault_eco_balance% or %statistic_time_played% go in the same way.
+
+  The health bar's width is a filled-in value too: style="--hp: {health}" on the bar, and the CSS turns it
+  into a width. Placeholders are filled in attributes as well as in text.
+-->
+<meta name="ui:overlay" content="none">
+<meta name="ui:refresh" content="2">
+<meta name="ui:open-sound" content="item.armor.equip_leather">
+<style>
+  :root { --card: #151823; --raise: #1d2130; --line: #2b3044; --text: #eef0f6; --soft: #8e94aa; --sky: #62c8ff; --red: #ff5d5d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  h1, p { margin: 0; }
+  body { font-family: Inter, sans-serif; font-size: 14px; line-height: 1.4; color: var(--text); display: flex; align-items: center; justify-content: center; }
+
+  .card { width: 540px; border-radius: 14px; overflow: hidden; background: var(--card); border: 2px solid #0a0c12;
+    box-shadow: 0 0 0 1px var(--line), 0 24px 60px rgba(0, 0, 0, .55); }
+
+  /* The banner: a sky in hard-edged bands and square clouds, so it reads as pixels without a picture file. */
+  .banner { position: relative; height: 96px;
+    background: linear-gradient(#2f6fd6 0 25%, #3f86e6 25% 50%, #55a2f2 50% 75%, #74bcfa 75%); }
+  .banner i { position: absolute; height: 12px; background: rgba(255, 255, 255, .9); box-shadow: 12px -12px 0 rgba(255, 255, 255, .9), 36px 0 0 rgba(255, 255, 255, .9); }
+  .banner i:nth-child(1) { left: 300px; top: 34px; width: 48px; }
+  .banner i:nth-child(2) { left: 384px; top: 62px; width: 36px; }
+  .banner i:nth-child(3) { left: 190px; top: 66px; width: 24px; opacity: .7; }
+  .banner .sun { position: absolute; right: 30px; top: 18px; width: 36px; height: 36px; background: #ffe27a; box-shadow: 0 0 0 6px rgba(255, 226, 122, .3); }
+
+  .who { display: flex; align-items: flex-start; gap: 18px; padding: 0 26px; margin-top: -44px; position: relative; }
+  .who img { width: 96px; height: 96px; flex: none; image-rendering: pixelated; border-radius: 10px; border: 4px solid var(--card); background: var(--raise); }
+  .who .name { margin-top: 54px; min-width: 0; }
+  .who h1 { font-family: Minecraft, monospace; font-size: 24px; line-height: 28px; font-weight: 400; }
+  .who p { color: var(--soft); font-size: 13px; white-space: nowrap; }
+  .who p b { color: #6fe39a; font-weight: 600; }
+  .who p b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #6fe39a; }
+  .level { margin-left: auto; margin-top: 54px; text-align: center; padding: 6px 14px; border-radius: 8px; background: var(--raise); border: 1px solid var(--line); }
+  .level b { display: block; font-family: Minecraft, monospace; font-size: 22px; line-height: 24px; font-weight: 400; color: #b6f36a; }
+  .level span { font-size: 11px; color: var(--soft); letter-spacing: .08em; }
+
+  .health { margin: 18px 26px 0; }
+  .health .top { display: flex; justify-content: space-between; font-size: 12px; color: var(--soft); }
+  .health .top b { color: var(--text); font-weight: 600; }
+  .bar { height: 12px; margin-top: 6px; border-radius: 3px; background: #0d0f17; border: 1px solid var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: calc(var(--hp, 20) * 5%); background: linear-gradient(#ff7a7a 0 40%, var(--red) 40%); }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 26px 0; }
+  .stat { padding: 10px 12px; border-radius: 8px; background: var(--raise); border: 1px solid var(--line); }
+  .stat span { display: block; font-size: 11px; color: var(--soft); letter-spacing: .08em; }
+  .stat b { display: block; margin-top: 2px; font-family: Minecraft, monospace; font-size: 15px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .foot { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding: 14px 26px; background: #10121b; border-top: 1px solid var(--line); }
+  .foot small { flex: 1; color: var(--soft); font-size: 12px; }
+  .btn { display: grid; place-items: center; height: 36px; padding: 0 18px; border-radius: 7px; font-weight: 600; font-size: 13px; text-decoration: none;
+    color: var(--text); border: 1px solid var(--line); background: var(--raise); cursor: pointer; }
+  .btn:hover { border-color: var(--sky); color: var(--sky); }
+  .btn.main { color: #06131c; background: var(--sky); border-color: var(--sky); }
+  .btn.main:hover { background: #8ad7ff; color: #06131c; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="banner"><i></i><i></i><i></i><div class="sun"></div></div>
+    <div class="who">
+      <img src="head:{player}" alt="">
+      <div class="name">
+        <h1>{player}</h1>
+        <p><b>Online</b> &nbsp;in {world}</p>
+      </div>
+      <div class="level"><b>{level}</b><span>LEVEL</span></div>
+    </div>
+
+    <div class="health">
+      <div class="top"><span>Health</span><b>{health} / 20</b></div>
+      <div class="bar"><i style="--hp: {health}"></i></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span>WORLD</span><b>{world}</b></div>
+      <div class="stat"><span>POSITION</span><b>{x} {y} {z}</b></div>
+      <div class="stat"><span>SERVER</span><b>{online} / {max}</b></div>
+    </div>
+
+    <div class="foot">
+      <small>These are read live from the game, every 2 seconds.</small>
+      <a class="btn" href="menu.html">Menu</a>
+      <a class="btn main" data-action="close" data-key="q">Close</a>
+    </div>
+  </div>
+</body>
+</html>

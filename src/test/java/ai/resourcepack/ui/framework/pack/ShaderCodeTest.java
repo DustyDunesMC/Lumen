@@ -103,12 +103,16 @@ class ShaderCodeTest {
 
     @Test
     void aGameIncludeStandsForTheUniformBlockItDeclares() {
-        // position_tex_color declares its blocks inline (the game compiles it at startup, before includes); a plugin's
-        // copy may import them instead.
+        // position_tex_color declares vanilla's blocks inline, as the game's own file does; a plugin's copy may import
+        // them instead.
         String full = Shaders.positionTexColorVsh(Shaders.Dialect.V26_2);
-        String globals = full.substring(full.indexOf("layout(std140) uniform Globals {"));
-        globals = globals.substring(0, globals.indexOf("};\n") + 3);
-        assertNull(ShaderCode.carries(full, renamed(full.replace(globals, "#moj_import <minecraft:globals.glsl>\n")), NO_INCLUDES));
+        String block = full.substring(full.indexOf("layout(std140) uniform Projection {"));
+        block = block.substring(0, block.indexOf("};\n") + 3);
+        assertNull(ShaderCode.carries(full, renamed(full.replace(block, "#moj_import <minecraft:projection.glsl>\n")), NO_INCLUDES));
+        // And the other way round: ours imports globals.glsl, and a copy may declare the block itself.
+        String imported = "#moj_import <minecraft:globals.glsl>\n";
+        assertTrue(full.contains(imported));
+        assertNull(ShaderCode.carries(full, renamed(full.replace(imported, "layout(std140) uniform Globals {\nvec2 ScreenSize;\n};\n")), NO_INCLUDES));
     }
 
     @Test

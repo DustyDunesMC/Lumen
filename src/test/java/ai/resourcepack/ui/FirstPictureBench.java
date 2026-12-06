@@ -56,7 +56,7 @@ public final class FirstPictureBench {
         List<Path> files = new ArrayList<>();
         for (String a : args) if (!a.isBlank()) files.add(Path.of(a));
         if (files.isEmpty()) {
-            for (String n : new String[]{"menu", "shop", "rules"}) files.add(Path.of("src/main/resources/pages/" + n + ".html"));
+            for (String n : new String[]{"menu", "shop", "rules"}) files.add(Path.of("examples/classic/" + n + ".html"));
             files.add(Path.of("src/test/resources/scroll/long.html"));
         }
         Page.Loader loader = new Page.Loader(false, null);

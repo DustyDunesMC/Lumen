@@ -226,13 +226,18 @@ public final class ForeignShaders {
         return out.toByteArray();
     }
 
-    /** Every other plugin's data folder by its name, of those [installed] (never MC GUI's own, [ours]). */
+    /**
+     * Every other plugin's data folder by its name, of those [installed] (never MC GUI's own, [ours], and never RP Engine's
+     * or Dialog Engine's: they put MC GUI's shaders into their packs, {@link Siblings#above}, and theirs into ours as well
+     * would be each holding the other's).
+     */
     public static Map<String, Path> folders(Path pluginsFolder, Path ours, Predicate<String> installed) {
         Map<String, Path> out = new TreeMap<>();
         try (Stream<Path> list = Files.list(pluginsFolder)) {
             for (Path p : (Iterable<Path>) list::iterator) {
                 String name = p.getFileName().toString();
-                if (Files.isDirectory(p) && !p.toAbsolutePath().normalize().equals(ours.toAbsolutePath().normalize()) && installed.test(name)) {
+                if (Files.isDirectory(p) && !p.toAbsolutePath().normalize().equals(ours.toAbsolutePath().normalize()) && installed.test(name)
+                        && !Siblings.above(name)) {
                     out.put(name, p);
                 }
             }

@@ -407,9 +407,20 @@ public final class Shaders {
     static final String VERTEX_BASE = "mcgui_text_vertex", FRAGMENT_BASE = "mcgui_text_fragment";
 
     private static String mergeBlock(String name, String body) {
-        String b = body.isEmpty() || body.endsWith("\n") ? body : body + "\n";
-        return MERGE_MARKER + "begin " + name + " v1\n" + b + MERGE_MARKER + "end " + name + "\n";
+        return mergeBlock(name, body, 1);
     }
+
+    /**
+     * The same, at a marker [version]: 2 is 1 whose varyings carry {@code layout(location = N)} (26.3's shaders), which a
+     * merge moves past the locations the file it goes into already uses.
+     */
+    private static String mergeBlock(String name, String body, int version) {
+        String b = body.isEmpty() || body.endsWith("\n") ? body : body + "\n";
+        return MERGE_MARKER + "begin " + name + " v" + version + "\n" + b + MERGE_MARKER + "end " + name + "\n";
+    }
+
+    /** What vanilla's {@code main} becomes in our sprite shaders ({@code position_tex_color}). */
+    static final String SPRITE_VERTEX_BASE = "mcgui_sprite_vertex", SPRITE_FRAGMENT_BASE = "mcgui_sprite_fragment";
 
     /**
      * Vanilla's own top-level imports and declarations, every one outside any {@code #if}, commented out: what our code
@@ -437,13 +448,17 @@ public final class Shaders {
      * functions and the new {@code main} that calls [base].
      */
     private static String marked(String vanilla, String stage, String base, String declarations, String epilogue) {
+        return marked(vanilla, stage, base, declarations, epilogue, 1);
+    }
+
+    private static String marked(String vanilla, String stage, String base, String declarations, String epilogue, int version) {
         int at = vanilla.indexOf("\nvoid main()");
         if (at < 0) throw new IllegalStateException("vanilla's " + stage + " shader has no main");
         return vanilla.substring(0, at + 1)
-                + mergeBlock(stage + "-declarations", declarations)
+                + mergeBlock(stage + "-declarations", declarations, version)
                 + vanilla.substring(at + 1).replaceFirst("void main\\(\\)", "void " + base + "()")
-                + mergeBlock(stage + "-vanilla", vanillaInterface(vanilla))
-                + mergeBlock(stage + "-epilogue", MERGE_MARKER + "renames main " + base + "\n" + epilogue);
+                + mergeBlock(stage + "-vanilla", vanillaInterface(vanilla), version)
+                + mergeBlock(stage + "-epilogue", MERGE_MARKER + "renames main " + base + "\n" + epilogue, version);
     }
 
     private static String include(Dialect d, String file) {
@@ -747,13 +762,18 @@ public final class Shaders {
      * Engine's drawn dialogs read a varying of their own) then never meets one half of ours, so the two always link.
      * The HUD is hidden per pixel in the fragment shader: hidden per vertex, the alpha fades across any quad that has
      * a corner in the hidden area (a menu's buttons round the crosshair), and the hotbar stayed on 26.3.
+     * <p>
+     * Written as the text shader is ({@link #marked}): vanilla's file with its {@code main} renamed and ours after it,
+     * between merge markers, so RP Engine and Dialog Engine can put ours and the sprite shader a Studio dialog brings
+     * (the one that hides its footer button) into one file. Before 0.9.0 it was one unmarked file, and a server with
+     * both saw whichever pack was on top.
      */
     public static String positionTexColorVsh(Dialect d) {
-        return emit("""
+        String vanilla = """
                 #version 330
                 #extension GL_ARB_separate_shader_objects : require
 
-                """ + dynamicTransforms(d) + PROJECTION + globals(d) + """
+                """ + dynamicTransforms(d) + PROJECTION + """
 
                 layout(location = 0) in vec3 Position;
                 layout(location = 1) in vec2 UV0;
@@ -761,16 +781,24 @@ public final class Shaders {
 
                 layout(location = 0) out vec2 texCoord0;
                 layout(location = 1) out vec4 vertexColor;
-                layout(location = 2) out vec2 mcbPos;
-                layout(location = 3) flat out vec2 mcbSize;
-                layout(location = 4) flat out float mcbSeated;
-
-                """ + helpers(VERTEX_HELPERS) + """
 
                 void main() {
                     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+
                     texCoord0 = UV0;
                     vertexColor = Color;
+                }
+                """;
+        String declarations = MERGE_MARKER + "provides CameraBlockPos GlintAlpha CameraOffset GameTime ScreenSize MenuBlurRadius UseRgss\n"
+                + include(d, "globals.glsl") + """
+                layout(location = 2) out vec2 mcbPos;
+                layout(location = 3) flat out vec2 mcbSize;
+                layout(location = 4) flat out float mcbSeated;
+                """;
+        String epilogue = helpers(VERTEX_HELPERS) + """
+
+                void main() {
+                    mcgui_sprite_vertex();
                     mcbPos = (ModelViewMat * vec4(Position, 1.0)).xy;
                     mcbSize = mcb_gui_size();
                     mcbSeated = mcb_seated_now();
@@ -782,11 +810,12 @@ public final class Shaders {
                         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
                     }
                 }
-                """, d);
+                """;
+        return emit(marked(vanilla, "vertex", SPRITE_VERTEX_BASE, declarations, epilogue, d == Dialect.V26_3 ? 2 : 1), d);
     }
 
     public static String positionTexColorFsh(Dialect d) {
-        return emit("""
+        String vanilla = """
                 #version 330
                 #extension GL_ARB_separate_shader_objects : require
 
@@ -796,35 +825,45 @@ public final class Shaders {
 
                 layout(location = 0) in vec2 texCoord0;
                 layout(location = 1) in vec4 vertexColor;
-                layout(location = 2) in vec2 mcbPos;
-                layout(location = 3) flat in vec2 mcbSize;
-                layout(location = 4) flat in float mcbSeated;
 
                 layout(location = 0) out vec4 fragColor;
 
-                """ + FRAGMENT_HELPERS + """
-
                 void main() {
-                    // 16x16 textures are the dimmed tiles behind menus (Esc, options): never cut.
-                    if (mcbSeated > 0.5 && textureSize(Sampler0, 0) != ivec2(16, 16)) {
-                        ivec2 mcbTexSize = textureSize(Sampler0, 0);
-                        // The vignette is the only standalone 256x256 texture the HUD draws.
-                        if (mcbTexSize == ivec2(256, 256)) discard;
-                        // Atlases and the game's HUD textures are powers of two. A picture drawn into a target first
-                        // is the size of what it shows: a minimap mod's (Xaero's picture-in-picture, JourneyMap's
-                        // window-sized layer) and the game's own pictures-in-picture.
-                        if ((mcbTexSize.x & (mcbTexSize.x - 1)) != 0 || (mcbTexSize.y & (mcbTexSize.y - 1)) != 0) discard;
-                        if (mcb_hud(mcbPos, mcbSize)) discard;
-                    }
                     vec4 color = texture(Sampler0, texCoord0) * vertexColor;
-                    // The crosshair is pure white; a menu button in the middle of the window is not.
-                    if (mcbSeated > 0.5 && mcb_crosshair(mcbPos, mcbSize) && all(greaterThan(color.rgb, vec3(0.99)))) discard;
                     if (color.a == 0.0) {
                         discard;
                     }
                     fragColor = color * ColorModulator;
                 }
-                """, d);
+                """;
+        String declarations = """
+                layout(location = 2) in vec2 mcbPos;
+                layout(location = 3) flat in vec2 mcbSize;
+                layout(location = 4) flat in float mcbSeated;
+                """;
+        String epilogue = FRAGMENT_HELPERS + """
+
+                void main() {
+                    if (mcbSeated > 0.5) {
+                        // 16x16 textures are the dimmed tiles behind menus (Esc, options): never cut.
+                        if (textureSize(Sampler0, 0) != ivec2(16, 16)) {
+                            ivec2 mcbTexSize = textureSize(Sampler0, 0);
+                            // The vignette is the only standalone 256x256 texture the HUD draws.
+                            if (mcbTexSize == ivec2(256, 256)) discard;
+                            // Atlases and the game's HUD textures are powers of two. A picture drawn into a target first
+                            // is the size of what it shows: a minimap mod's (Xaero's picture-in-picture, JourneyMap's
+                            // window-sized layer) and the game's own pictures-in-picture.
+                            if ((mcbTexSize.x & (mcbTexSize.x - 1)) != 0 || (mcbTexSize.y & (mcbTexSize.y - 1)) != 0) discard;
+                            if (mcb_hud(mcbPos, mcbSize)) discard;
+                        }
+                        // The crosshair is pure white; a menu button in the middle of the window is not.
+                        if (mcb_crosshair(mcbPos, mcbSize)
+                                && all(greaterThan((texture(Sampler0, texCoord0) * vertexColor).rgb, vec3(0.99)))) discard;
+                    }
+                    mcgui_sprite_fragment();
+                }
+                """;
+        return emit(marked(vanilla, "fragment", SPRITE_FRAGMENT_BASE, declarations, epilogue, d == Dialect.V26_3 ? 2 : 1), d);
     }
 
     /** A shader written for its dialect already: only the lines are trimmed, as {@link #emit} does. */

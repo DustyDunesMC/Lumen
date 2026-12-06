@@ -43,7 +43,7 @@ public final class LayerBench {
     private record Target(List<Element> key, int[] box) {}
 
     public static void main(String[] args) throws Exception {
-        Path from = Path.of(System.getProperty("dir", "src/main/resources/pages"));
+        Path from = Path.of(System.getProperty("dir", "examples/classic"));
         String[] pages = System.getProperty("pages", "market").split(",");
         int capacity = Integer.getInteger("layers", 96);
         int most = Integer.getInteger("targets", 30);

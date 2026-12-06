@@ -143,13 +143,13 @@ class HoverAheadTest {
 
     @Test
     void shippedMenuDrawnAheadIsTheRepaint() throws IOException {
-        Walk w = walk("pages/menu", file("src/main/resources/pages/menu.html"));
+        Walk w = walk("pages/menu", file("examples/classic/menu.html"));
         assertEquals(w.steps, w.taken);
     }
 
     @Test
     void shippedShopDrawnAheadIsTheRepaint() throws IOException {
-        Walk w = walk("pages/shop", file("src/main/resources/pages/shop.html"));
+        Walk w = walk("pages/shop", file("examples/classic/shop.html"));
         assertTrue(w.taken > 0);
     }
 
@@ -173,7 +173,7 @@ class HoverAheadTest {
      */
     @Test
     void aSharedPictureIsLeftAlone() throws Exception {
-        Page page = file("src/main/resources/pages/shop.html");
+        Page page = file("examples/classic/shop.html");
         Document doc = page.document.clone();
         HtmlRenderer.Frame cur = HtmlRenderer.render(page, doc, W, H, SCALE, 0, Selector.State.NONE);
         int[] shown = pixels(cur.image()).clone();
@@ -265,7 +265,7 @@ class HoverAheadTest {
      */
     @Test
     void aFlickedPointerIsRankedOverTheViewOnly() throws IOException {
-        Page page = file("src/main/resources/pages/menu.html");
+        Page page = file("examples/classic/menu.html");
         Document doc = page.document.clone();
         HtmlRenderer.Frame cur = HtmlRenderer.render(page, doc, W, H, SCALE, 0, Selector.State.NONE);
         HoverAhead ahead = new HoverAhead(4, new SharedRepaints(Long.MAX_VALUE));
@@ -278,7 +278,7 @@ class HoverAheadTest {
     /** Stopped part way through (real work came), the picture on the screen is as it was, and nothing half drawn is kept. */
     @Test
     void stoppedPartWayLeavesThePictureAsItWas() throws Exception {
-        Page page = file("src/main/resources/pages/menu.html");
+        Page page = file("examples/classic/menu.html");
         Document doc = page.document.clone();
         HtmlRenderer.Frame cur = HtmlRenderer.render(page, doc, W, H, SCALE, 0, Selector.State.NONE);
         int[] shown = pixels(cur.image()).clone();

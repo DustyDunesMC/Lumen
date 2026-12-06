@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'ai.resourcepack'
-version = '0.8.9'
+version = '0.9.0'
 // A build from the dev branch names itself, so a bug report says which build it was:
 // -PbuildVersion=0.8.6+dev.42.abc1234 (.github/workflows/dev-release.yml).
 if (findProperty('buildVersion')) version = findProperty('buildVersion')
@@ -187,7 +187,7 @@ tasks.register('renderBench', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'ai.resourcepack.ui.html.RenderBench'
     def scroll = project.findProperty('scroll') ?: '0'
-    args = [file('examples/samples').absolutePath, file('src/main/resources/pages').absolutePath] + (scroll != '0' ? [file('src/test/resources/scroll').absolutePath] : [])
+    args = [file('examples/samples').absolutePath, file('examples/classic').absolutePath] + (scroll != '0' ? [file('src/test/resources/scroll').absolutePath] : [])
     systemProperty 'java.awt.headless', 'true'
     systemProperty 'runs', project.findProperty('runs') ?: '20'
     systemProperty 'only', project.findProperty('only') ?: ''
@@ -229,7 +229,7 @@ tasks.register('loadBench', JavaExec) {
     mainClass = 'ai.resourcepack.ui.html.LoadBench'
     systemProperty 'java.awt.headless', 'true'
     systemProperty 'samples', file('examples/samples').absolutePath
-    systemProperty 'shipped', file('src/main/resources/pages').absolutePath
+    systemProperty 'shipped', file('examples/classic').absolutePath
     ['pages', 'sessions', 'render', 'modes', 'bands', 'secs', 'warm', 'send', 'out', 'tag', 'nowarmcell', 'adaptive', 'ahead', 'reps', 'verify', 'aheadevery'].each { k ->
         if (project.hasProperty(k)) systemProperty k, project.property(k)
     }
@@ -242,7 +242,7 @@ tasks.register('loadBench', JavaExec) {
 tasks.register('allocBench', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'ai.resourcepack.ui.html.AllocBench'
-    args = (project.findProperty('pages') ?: 'src/main/resources/pages/menu.html,examples/samples/landing.html,src/main/resources/pages/shop.html,src/test/resources/scroll/long.html')
+    args = (project.findProperty('pages') ?: 'examples/classic/menu.html,examples/samples/landing.html,examples/classic/shop.html,src/test/resources/scroll/long.html')
             .toString().split(',').findAll { it }.collect { file(it).absolutePath }
     systemProperty 'java.awt.headless', 'true'
     ['runs', 'ops'].each { if (project.hasProperty(it)) systemProperty it, project.property(it) }
@@ -281,7 +281,7 @@ tasks.register('sessionBench', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'ai.resourcepack.ui.SessionBench'
     systemProperty 'java.awt.headless', 'true'
-    systemProperty 'shipped', file('src/main/resources/pages').absolutePath
+    systemProperty 'shipped', file('examples/classic').absolutePath
     ['pages', 'sizes', 'opens', 'warm', 'sessions', 'mode'].each { k ->
         if (project.hasProperty(k)) systemProperty k, project.property(k)
     }
@@ -296,7 +296,7 @@ tasks.register('hoverCost', JavaExec) {
     args = (project.findProperty('pages') ?: '').toString().split(',').findAll { it }
     systemProperty 'java.awt.headless', 'true'
     systemProperty 'samples', file('examples/samples').absolutePath
-    systemProperty 'shipped', file('src/main/resources/pages').absolutePath
+    systemProperty 'shipped', file('examples/classic').absolutePath
     systemProperty 'runs', project.findProperty('runs') ?: '5'
     maxHeapSize = '2g'
 }
@@ -308,7 +308,7 @@ tasks.register('layerBench', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'ai.resourcepack.ui.LayerBench'
     systemProperty 'java.awt.headless', 'true'
-    systemProperty 'dir', project.findProperty('dir') ?: file('src/main/resources/pages').absolutePath
+    systemProperty 'dir', project.findProperty('dir') ?: file('examples/classic').absolutePath
     ['pages', 'layers', 'targets', 'geom', 'why'].each { k ->
         if (project.hasProperty(k)) systemProperty k, project.property(k)
     }
@@ -328,7 +328,7 @@ tasks.register('animBench', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'ai.resourcepack.ui.AnimBench'
     systemProperty 'java.awt.headless', 'true'
-    systemProperty 'dir', file(project.findProperty('dir') ?: 'src/main/resources/pages').absolutePath
+    systemProperty 'dir', file(project.findProperty('dir') ?: 'examples/classic').absolutePath
     ['pages', 'sessions', 'size', 'height', 'secs', 'warm', 'fps', 'threads', 'out', 'tag'].each { k ->
         if (project.hasProperty(k)) systemProperty k, project.property(k)
     }

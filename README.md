@@ -60,12 +60,23 @@ it. See [For plugin developers](#for-plugin-developers).
   `uiengine:menu/open`, from a page, `/playsound` or any plugin. Names are lower
   case. Restart after adding one, so the pack is built again.
 
-A new `pages/` folder starts with examples: `menu`, `rules`, `shop`, and
-`market`, a night-market trader's stall that shows off hover tooltips, a
-click-to-showcase item stand (radio inputs, no JavaScript), pixel-art item
-sprites and pre-rendered 3D models, and a Trade button that runs a console
-`give` with item components. Try `/mcgui open market`. `market-overlay` and
-`market-blur` are the same stall as an overlay, with the world round it.
+A new `pages/` folder starts with six pages, each a different look on a
+different background, and each says in a comment at its top how it is made:
+
+| Page | Look | Behind it |
+|---|---|---|
+| `menu` | the game's own, from `minecraft.css` (the kit [mcgui.dev](https://mcgui.dev) builds with) | the world, blurred |
+| `shop` | a dark storefront with three shelves as tabs | nothing: it fills the screen |
+| `quests` | an open journal on paper, in a serif | nothing: it fills the screen |
+| `rules` | a light sheet down one side, with a tick box before Accept | the world, dimmed |
+| `profile` | a small card of live values (`{health}`, `{x}`, `{world}`) | the world, untouched |
+| `lantern` | Lantern Drift, a one-button game a [script](#scripts) draws on a canvas, 30 times a second | nothing: it fills the screen |
+
+Try `/mcgui open menu`: it leads to the other five. None needs a picture file,
+only the game has a script, and no button hands out anything until you give it a
+command. The
+pages MC GUI shipped before 0.9.0 (the night market among them) are in
+[`examples/classic`](examples/classic): copy any into `pages/` to use it.
 
 ## Commands
 
@@ -666,8 +677,16 @@ a quit while seated, then the player checked (game mode, position, invisibility,
 - **Geyser and Floodgate:** Bedrock players cannot load the resource pack, so screens are refused to them with a message
   saying so (since this release; before, with `resource-pack.required: true`, Geyser told the server the pack had loaded
   and they were sat in a view they could not see). Walls show them plain map colours.
-- **Dialog Engine:** a drawn dialog sends Dialog Engine's own pack, which replaces the shaders MC GUI's pages are drawn
-  with, and before this release no page drew for that player until they rejoined. Now, when MC GUI sends its own pack
+- **RP Engine and Dialog Engine** (MC GUI 0.9.0 with RP Engine 0.3.0 and Dialog Engine 0.9.0, or newer): nothing to set
+  up. All three draw through the same few core shaders and a game keeps one copy of each, so RP Engine (or Dialog Engine,
+  on a server without RP Engine) puts MC GUI's shaders into its own pack beside its own and keeps that pack above MC
+  GUI's. A page then opens with no pack sent again, and RP Engine's text effects, transitions and HUDs keep drawing
+  before, during and after it. Leave `resource-pack.mode` as it is and do not copy MC GUI's pack into RP Engine's
+  `content` folder any more (delete `plugins/RPEngine/content/mcgui` if you made it for an older version). Before these
+  versions each plugin sent its own pack again over the others' as its screen opened, and whatever the others drew
+  through the text shader stopped until the player rejoined.
+- **Dialog Engine before 0.9.0:** a drawn dialog sends Dialog Engine's own pack, which replaces the shaders MC GUI's pages are drawn
+  with, and before MC GUI 0.6.8 no page drew for that player until they rejoined. Since then, when MC GUI sends its own pack
   (any `resource-pack.mode` but `external` with a blank `public-url`), it sends it again before the next page opens (a
   short resource reload), and pages draw. Merged into another plugin's pack, MC GUI's pack cannot be sent again this way.
   - **Dialog Engine 0.6.8 and newer** also sends its pack again before each drawn dialog, so each switch between a
@@ -700,7 +719,7 @@ version gets all of MC GUI's files, and what to do if not.
 | Nexo | put `pack.zip` in `plugins/Nexo/pack/external_packs/` and rebuild Nexo's pack | Not tested (paid plugin). |
 | CraftEngine | `config.yml`: add `MCGUI/pack` under `resource-pack.merge-external-folders`, `/ce reload pack` | |
 | BetterHud | `config.yml`: add `MCGUI/pack` under `merge-other-folders` | BetterHud's HUD is drawn by the same text shader: MC GUI merges the two (see below), so both work. |
-| RP Engine | copy the folder `plugins/MCGUI/pack` to `plugins/RPEngine/content/mcgui`, `/rp reload` | |
+| RP Engine | nothing: leave both plugins sending their own packs | RP Engine 0.3.0 and newer puts MC GUI's shaders into its own pack by itself (see "RP Engine and Dialog Engine" above). On an older RP Engine, copy the folder `plugins/MCGUI/pack` to `plugins/RPEngine/content/mcgui` and run `/rp reload`. |
 | ModelEngine, BetterModel | merge their packs into your pack plugin beside MC GUI's as usual | They do not touch MC GUI's shaders. |
 
 If a page says "Your game could not load the resource pack of this server", the

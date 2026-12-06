@@ -31,7 +31,7 @@ class OverlayTest {
 
     @Test
     void marketOverlayIsAPanelOnNothing() throws IOException {
-        Page page = Page.load(Path.of("src/main/resources/pages/market-overlay.html"), OFFLINE);
+        Page page = Page.load(Path.of("examples/classic/market-overlay.html"), OFFLINE);
         assertTrue(page.overlay());
         assertEquals(0x8C080A16, page.overlayTint());
         // ui:height 720 on a 1152-pixel view: the 1024 x 576 stall is 80% of the view, in the middle.
@@ -60,7 +60,7 @@ class OverlayTest {
         assertTrue(none.overlay());
         assertEquals(0, none.overlayTint());
         assertFalse(none.overlayBlur());
-        Page blurred = Page.load(Path.of("src/main/resources/pages/market-blur.html"), OFFLINE);
+        Page blurred = Page.load(Path.of("examples/classic/market-blur.html"), OFFLINE);
         assertTrue(blurred.overlay());
         assertTrue(blurred.overlayBlur());
         assertEquals(0x4D080A16, blurred.overlayTint());
@@ -73,7 +73,7 @@ class OverlayTest {
      */
     @Test
     void hoverRepaintsOfAnOverlayMatchAFreshPicture() throws IOException {
-        Page page = Page.load(Path.of("src/main/resources/pages/market-overlay.html"), OFFLINE);
+        Page page = Page.load(Path.of("examples/classic/market-overlay.html"), OFFLINE);
         RepaintTest.Walk w = RepaintTest.walk(page, 2.0);
         assertTrue(w.partials() > 0, "no hover was a partial repaint");
         assertTrue(w.worst() <= 1, "a partial repaint differs from a fresh picture, " + w.where());

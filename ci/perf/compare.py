@@ -45,7 +45,7 @@ def log(*a):
 # ------------------------------------------------------------------------------------------------ the benches
 # Page files are relative to the checkout (the benches run with it as working directory). A page that a checkout
 # does not have is left out for that side, so a base that predates a page still runs the others.
-SHIPPED = 'src/main/resources/pages/'
+SHIPPED = 'examples/classic/'
 SAMPLES = 'examples/samples/'
 RENDER_PAGES = [SHIPPED + 'menu.html', SHIPPED + 'market.html', SAMPLES + 'landing.html']
 HOVER_SPECS = ['pages:menu', 'pages:market', 'pages:shop']
@@ -69,7 +69,7 @@ def put(out, name, value):
 
 
 def page_label(path):
-    """'src/main/resources/pages/menu.html' -> 'pages/menu'; 'examples/samples/menu.html' -> 'samples/menu'."""
+    """'examples/classic/menu.html' -> 'pages/menu'; 'examples/samples/menu.html' -> 'samples/menu'."""
     stem = os.path.splitext(os.path.basename(path))[0]
     if path.startswith(SHIPPED):
         return 'pages/' + stem
