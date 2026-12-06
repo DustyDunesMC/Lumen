@@ -1,41 +1,89 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Rules</title>
-<link rel="stylesheet" href="style.css">
+<!--
+  An overlay with a panel down one side: ui:overlay dims the world (no blur here), and the page paints
+  only the sheet on the right and the few words on the left, so the player still sees where they stand.
+  Only the part of the screen the page paints is sent to them.
+
+  The Accept button appears once the box is ticked, with no script: a hidden checkbox, a <label for> that
+  ticks it, and #read:checked ~ ... rules. It thanks the player and closes the page (data-close); add
+  data-console="lp user {player} permission set rules.accepted" or the like to remember that they agreed.
+-->
+<meta name="ui:overlay" content="rgba(8, 12, 18, 0.5)">
+<meta name="ui:open-sound" content="block.note_block.chime 0.6 1.2">
 <style>
-  .rules { max-width: 760px; line-height: 1.6; }
-  ol { padding-left: 22px; }
-  li { margin-bottom: 8px; }
-  li::marker { color: var(--gold); }
-  code { background: rgba(255,255,255,.08); padding: 2px 6px; border-radius: 4px; }
-  details { margin-top: 18px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-  summary { cursor: pointer; font-weight: 600; }
-  table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 14px; }
-  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-weight: 600; }
+  :root { --paper: #f5f2ea; --ink: #1c1d21; --soft: #6d6f78; --line: #dedad0; --red: #e5484d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  h1, h2, p { margin: 0; }
+  body { font-family: Inter, sans-serif; font-size: 14px; line-height: 1.45; color: var(--ink); display: flex; }
+  input { display: none; }
+
+  /* The words on the left sit straight on the world: nothing is painted behind them. Over the world a pixel is
+     either painted or not, so words there are big and bold, and small print gets a solid plate of its own. */
+  .hello { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 0 0 44px 48px; color: #fff; }
+  .hello small { font-family: Minecraft, monospace; font-size: 16px; letter-spacing: 2px; color: #ffd166; }
+  .hello h1 { margin-top: 10px; font-size: 44px; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; }
+  .hello p { margin-top: 16px; padding: 7px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; color: #fff; background: #10141c; }
+  .hello p b { color: #6fe39a; }
+
+  .sheet { width: 420px; flex: none; display: flex; flex-direction: column; padding: 24px 32px 22px; background: var(--paper);
+    border-left: 4px solid var(--ink); }
+  .sheet header { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
+  .sheet h2 { font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+  .sheet header span { font-size: 12px; color: var(--soft); }
+
+  ol { list-style: none; margin: 6px 0 0; padding: 0; }
+  li { display: flex; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  li i { flex: none; width: 28px; font-family: Minecraft, monospace; font-style: normal; font-size: 20px; line-height: 22px; color: var(--red); }
+  li b { display: block; font-weight: 700; }
+  li span { color: var(--soft); font-size: 13px; }
+
+  .agree { margin-top: auto; }
+  label.tick { display: flex; align-items: center; gap: 12px; padding: 10px 0 14px; cursor: pointer; font-weight: 600; }
+  label.tick::before { content: ""; width: 20px; height: 20px; flex: none; border: 2px solid var(--ink); border-radius: 5px; }
+  label.tick:hover::before { background: #e7e2d5; }
+  #read:checked ~ .sheet label.tick::before { background: var(--ink); box-shadow: inset 0 0 0 3px var(--paper); }
+  .row { display: flex; gap: 10px; }
+  .btn { flex: 1; display: grid; place-items: center; height: 44px; border-radius: 8px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .btn.ghost { flex: none; width: 110px; color: var(--ink); border: 2px solid var(--ink); }
+  .btn.ghost:hover { background: #e7e2d5; }
+  .btn.wait { color: #a5a297; background: #e7e2d5; cursor: default; }
+  .btn.go { display: none; color: #fff; background: var(--ink); }
+  .btn.go:hover { background: var(--red); }
+  #read:checked ~ .sheet .btn.wait { display: none; }
+  #read:checked ~ .sheet .btn.go { display: grid; }
 </style>
 </head>
 <body>
-  <header><h1>Server rules</h1><a class="back" href="menu.html">&larr; Menu</a></header>
-  <div class="rules">
+  <input type="checkbox" id="read">
+
+  <div class="hello">
+    <small>WELCOME, {player}</small>
+    <h1>Five rules,<br>then go and play.</h1>
+    <p><b>{online} online</b> right now, and it would be nice to keep it friendly.</p>
+  </div>
+
+  <div class="sheet">
+    <header><h2>Server rules</h2><span>Updated this season</span></header>
     <ol>
-      <li>Be kind. No spam, slurs or advertising in chat.</li>
-      <li>No griefing or stealing outside the arena.</li>
-      <li>No hacked clients, x-ray packs or macros. Minimaps are fine.</li>
-      <li>Report rule breakers with <code>/report &lt;player&gt;</code>.</li>
+      <li><i>1</i><div><b>Be decent to people</b><span>No harassment, slurs or baiting. Banter stops when somebody asks.</span></div></li>
+      <li><i>2</i><div><b>Play fair</b><span>No cheats, x-ray packs, dupes or macros. Report bugs, do not farm them.</span></div></li>
+      <li><i>3</i><div><b>Leave other builds alone</b><span>No griefing or stealing, claimed or not. Ask before you borrow.</span></div></li>
+      <li><i>4</i><div><b>Keep chat readable</b><span>No spam, adverts or walls of capitals. English in global chat.</span></div></li>
+      <li><i>5</i><div><b>Staff have the last word</b><span>Disagree in a ticket on Discord, not in public chat.</span></div></li>
     </ol>
-    <details>
-      <summary>What happens if I break a rule? (click)</summary>
-      <table>
-        <tr><th>Offence</th><th>First time</th><th>Second time</th></tr>
-        <tr><td>Griefing</td><td>3 day ban</td><td>Permanent</td></tr>
-        <tr><td>Hacking</td><td>Permanent</td><td>&mdash;</td></tr>
-        <tr><td>Spam</td><td>Mute 1 hour</td><td>Mute 1 day</td></tr>
-      </table>
-    </details>
-    <p style="color: var(--muted); font-size: 13px; margin-top: 24px">Scroll with the mouse wheel. Press F to go back.</p>
+    <div class="agree">
+      <label class="tick" for="read">I have read the rules and will keep to them</label>
+      <div class="row">
+        <a class="btn ghost" href="menu.html">Menu</a>
+        <span class="btn wait">Tick the box to accept</span>
+        <a class="btn go" data-sound="entity.experience_orb.pickup 1 1.2" data-message="<green>Thanks, {player}. <gray>Have a good one." data-close>Accept and play</a>
+      </div>
+    </div>
   </div>
 </body>
 </html>

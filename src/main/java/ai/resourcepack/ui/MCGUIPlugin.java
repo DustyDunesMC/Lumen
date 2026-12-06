@@ -37,13 +37,7 @@ import java.util.concurrent.TimeUnit;
  */
 public final class MCGUIPlugin extends JavaPlugin {
     /** The example pages copied into a new pages folder. */
-    private static final String[] EXAMPLES = {"menu.html", "rules.html", "shop.html", "style.css", "market.html",
-            "market-overlay.html", "market-blur.html",
-            "market/awning_cloth.png", "market/coin_pouch.png", "market/dawn_apple.png", "market/echo_tome.png", "market/ember_blade.png",
-            "market/ember_blade_3d.png", "market/emerald_chest.png", "market/emerald_coin.png", "market/frost_bow.png",
-            "market/geode_heart.png", "market/glow_lantern.png", "market/glow_lantern_3d.png", "market/market_stall.png",
-            "market/night_planks.png", "market/phoenix_feather.png", "market/sky_boots.png", "market/starlight_potion.png",
-            "market/starlight_potion_3d.png", "market/void_pearl.png", "market/warden_aegis.png"};
+    static final String[] EXAMPLES = {"menu.html", "shop.html", "quests.html", "rules.html", "profile.html", "lantern.html", "minecraft.css"};
 
     private Framework framework;
     private volatile PageStore pages;
@@ -101,10 +95,16 @@ public final class MCGUIPlugin extends JavaPlugin {
                         .append(Component.text("MC GUI ", Chat.body()))
                         .append(Chat.accent(update.latest()))
                         .append(Component.text(" is out (you have " + update.running() + "). ", Chat.body()))
-                        .append(Chat.accent("Get it on SpigotMC")
+                        .append(Chat.accent("Update")
                                 .decorate(TextDecoration.UNDERLINED)
                                 .clickEvent(ClickEvent.openUrl(update.url()))
                                 .hoverEvent(Component.text(update.url())))
+                        // Our Discord beside the download: where release notes and help are.
+                        .append(Component.text(" · ", net.kyori.adventure.text.format.NamedTextColor.DARK_GRAY))
+                        .append(Component.text("Discord", net.kyori.adventure.text.format.TextColor.color(0x8c9eff))
+                                .decorate(TextDecoration.UNDERLINED)
+                                .clickEvent(ClickEvent.openUrl(ai.resourcepack.common.banner.StartupBanner.DISCORD))
+                                .hoverEvent(Component.text(ai.resourcepack.common.banner.StartupBanner.DISCORD)))
                         .build()));
         ai.resourcepack.common.banner.StartupBanner banner = ai.resourcepack.common.banner.StartupBanner.begin(this)
                 .name("MC GUI")

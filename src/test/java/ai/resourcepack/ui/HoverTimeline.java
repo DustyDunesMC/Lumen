@@ -33,7 +33,7 @@ public final class HoverTimeline {
     private static final boolean PIXELS = Boolean.getBoolean("pixels");
 
     public static void main(String[] args) throws Exception {
-        Path from = Path.of(System.getProperty("dir", "src/main/resources/pages"));
+        Path from = Path.of(System.getProperty("dir", "examples/classic"));
         String[] pages = System.getProperty("pages", "market,quests,crates").split(",");
         int blocks = Integer.getInteger("blocks", 4), per = Integer.getInteger("per", 8), warm = Integer.getInteger("warm", 4);
         int capacity = Integer.getInteger("layers", 32), threads = Integer.getInteger("threads", 4);

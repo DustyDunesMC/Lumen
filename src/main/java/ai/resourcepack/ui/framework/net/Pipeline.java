@@ -341,12 +341,21 @@ public final class Pipeline {
      * can send one (each change to the pipeline runs on its event loop, ahead of what is written after it).
      */
     public void packPushes(Player player, java.util.function.Consumer<Nms.PackPush> pushed) {
+        packPushes(player, pushed, null);
+    }
+
+    /**
+     * As {@link #packPushes(Player, java.util.function.Consumer)}, and [popped] is handed every pack taken off the
+     * player's game as that goes out: its id, or null when every pack is taken off at once, which is what Bukkit's
+     * {@code setResourcePack} does before it sends its own.
+     */
+    public void packPushes(Player player, java.util.function.Consumer<Nms.PackPush> pushed, java.util.function.Consumer<UUID> popped) {
         Channel channel = nms.channel(player);
         if (channel == null) return;
         try {
             channel.eventLoop().execute(() -> {
                 ChannelPipeline p = channel.pipeline();
-                if (!ours(p.get(PUSHES))) install(p, PUSHES, new Pushes(pushed));
+                if (!ours(p.get(PUSHES))) install(p, PUSHES, new Pushes(pushed, popped));
             });
         } catch (RejectedExecutionException e) {
             // The event loop is shutting down with the server.
@@ -355,9 +364,11 @@ public final class Pipeline {
 
     private final class Pushes extends ChannelOutboundHandlerAdapter {
         private final java.util.function.Consumer<Nms.PackPush> pushed;
+        private final java.util.function.Consumer<UUID> popped;
 
-        Pushes(java.util.function.Consumer<Nms.PackPush> pushed) {
+        Pushes(java.util.function.Consumer<Nms.PackPush> pushed, java.util.function.Consumer<UUID> popped) {
             this.pushed = pushed;
+            this.popped = popped;
         }
 
         @Override
@@ -365,6 +376,7 @@ public final class Pipeline {
             try {
                 Nms.PackPush push = nms.packPush(msg);
                 if (push != null) pushed.accept(push);
+                else if (popped != null && msg != null && msg.getClass().getSimpleName().equals(POP_PACKET)) popped.accept(popId(msg));
             } catch (RuntimeException e) {
                 log.log(Level.WARNING, "Could not read a resource pack sent to a player", e);
             }
@@ -374,6 +386,24 @@ public final class Pipeline {
         Pipeline owner() {
             return Pipeline.this;
         }
+    }
+
+    /** The packet that takes a pack off a player's game, by the name it has on Spigot and Paper alike. */
+    private static final String POP_PACKET = "ClientboundResourcePackPopPacket";
+
+    /** Which pack a pop packet takes off: its one field, an Optional of the id, empty for all of them (null here). */
+    private static UUID popId(Object pop) {
+        for (java.lang.reflect.Field f : pop.getClass().getDeclaredFields()) {
+            if (f.getType() != java.util.Optional.class || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+            try {
+                f.setAccessible(true);
+                Object id = ((java.util.Optional<?>) f.get(pop)).orElse(null);
+                return id instanceof UUID uuid ? uuid : null;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return null;
+            }
+        }
+        return null;
     }
 
     public void forget(UUID player) {

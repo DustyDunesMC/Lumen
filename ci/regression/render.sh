@@ -3,7 +3,9 @@
 #
 #   ci/regression/render.sh <checkout> <out-dir>
 #
-# <out-dir>/samples/ gets examples/samples/*.html, <out-dir>/pages/ gets src/main/resources/pages/*.html (each as
+# <out-dir>/samples/ gets examples/samples/*.html, <out-dir>/pages/ gets examples/classic/*.html (the pages shipped
+# until 0.9.0; on a checkout from before, src/main/resources/pages/*.html, which is where they were) and
+# <out-dir>/starter/ the pages shipped now (each as
 # <name>.png, <name>@2x.png and <name>-end.png where a page scrolls). A folder that is not in the checkout (an old
 # commit lays its files out differently) is skipped, and says so. Rendering is hermetic (hermetic.init.gradle).
 #
@@ -33,4 +35,10 @@ render() {
 }
 
 render samples examples/samples
-render pages src/main/resources/pages
+if [ -d "$tree/examples/classic" ]; then
+    # The pages the plugin shipped until 0.9.0, kept as a fixed set to compare against, and the ones it ships now.
+    render pages examples/classic
+    render starter src/main/resources/pages
+else
+    render pages src/main/resources/pages
+fi

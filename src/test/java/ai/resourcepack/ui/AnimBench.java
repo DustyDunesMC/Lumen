@@ -40,7 +40,7 @@ public final class AnimBench {
             (com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
 
     public static void main(String[] args) throws Exception {
-        Path dir = Path.of(System.getProperty("dir", "src/main/resources/pages"));
+        Path dir = Path.of(System.getProperty("dir", "examples/classic"));
         String[] pages = System.getProperty("pages", "spin-shop").split(",");
         int[] counts = Arrays.stream(System.getProperty("sessions", "1,10,50").split(",")).mapToInt(Integer::parseInt).toArray();
         String[] size = System.getProperty("size", "16x9").split("x");

@@ -1,46 +1,227 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Shop</title>
-<link rel="stylesheet" href="style.css">
+<!--
+  A page that fills the screen: no ui:overlay, so the body's own background is all the player sees.
+
+  The three shelves are tabs made with no script: a hidden radio button per shelf, a <label for> to pick it,
+  and #gear:checked ~ ... rules that show its items. The item pictures are minecraft.css's icons (.i-sword).
+
+  A Buy button here only says what it would do (data-message), so nobody is handed free items by a starter
+  page. To sell for real, swap it for your economy plugin's command, run as the console:
+    data-console="eco take {player} 12"   and a give, or one command of your shop plugin's
+  or data-event="buy", which a plugin of your own hears as a PageClickEvent.
+-->
+<meta name="ui:open-sound" content="block.chest.open">
+<link rel="stylesheet" href="minecraft.css">
 <style>
-  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-  .card { position: relative; padding: 22px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
-  .card:hover { border-color: var(--gold); box-shadow: 0 12px 40px rgba(251, 191, 36, .18); }
-  .card .tag { position: absolute; top: 14px; right: -34px; transform: rotate(35deg); background: #ef4444; color: #fff;
-               font-size: 11px; font-weight: 700; padding: 4px 40px; letter-spacing: .08em; }
-  .card h2 { margin: 0 0 4px; font-size: 22px; }
-  .price { font-size: 30px; font-weight: 800; margin: 10px 0 14px; }
-  .price small { font-size: 14px; color: var(--muted); font-weight: 500; }
-  .card ul { list-style: none; padding: 0; margin: 0 0 18px; color: var(--muted); font-size: 14px; }
-  .card li { padding: 4px 0; }
-  .card li::before { content: "\2713  "; color: #34d399; font-weight: 700; }
-  .buy { display: block; text-align: center; padding: 10px; border-radius: 10px; background: rgba(255,255,255,.08); color: var(--text);
-         font-weight: 700; text-decoration: none; cursor: pointer; }
-  .card:hover .buy { background: var(--gold); color: #1c1917; }
-  .vip h2 { color: #a78bfa; } .mvp h2 { color: #38bdf8; } .legend h2 { color: var(--gold); }
+  :root { --bg: #0e1112; --card: #161a1b; --well: #0c0f10; --line: #262d2f; --text: #e9eeec; --muted: #8b9693; --green: #3ddc84; --amber: #f4b740; }
+  html, body { height: 100%; }
+  body { font-family: Inter, sans-serif; font-size: 14px; line-height: 1.4; color: var(--text); padding: 0 28px;
+    background:
+      radial-gradient(ellipse 60% 46% at 50% -12%, rgba(61, 220, 132, .13), transparent 70%),
+      linear-gradient(rgba(255, 255, 255, .022) 1px, transparent 1px) 0 -1px / 32px 32px,
+      linear-gradient(90deg, rgba(255, 255, 255, .022) 1px, transparent 1px) -1px 0 / 32px 32px,
+      var(--bg); }
+  input.shelf { display: none; }
+
+  header { display: flex; align-items: center; gap: 14px; height: 78px; }
+  header .mc-icon { width: 40px; height: 40px; }
+  h1 { font-family: Minecraft, monospace; font-size: 24px; line-height: 26px; letter-spacing: 1px; }
+  header p { color: var(--muted); font-size: 13px; }
+  .gap { flex: 1; }
+  .wallet { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px 0 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .wallet img { width: 28px; height: 28px; border-radius: 4px; image-rendering: pixelated; }
+  .wallet b { font-weight: 600; }
+  .wallet span { color: var(--green); font-family: Minecraft, monospace; font-size: 13px; }
+  .back { display: grid; place-items: center; height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted);
+    text-decoration: none; cursor: pointer; }
+  .back:hover { color: var(--text); border-color: #3a4447; background: var(--card); }
+
+  main { display: flex; gap: 18px; height: 446px; }
+  nav { width: 188px; flex: none; display: flex; flex-direction: column; gap: 6px; }
+  nav label { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px; border-radius: 8px; border: 1px solid transparent;
+    color: var(--muted); cursor: pointer; }
+  nav label:hover { color: var(--text); background: rgba(255, 255, 255, .04); }
+  nav label .mc-icon { width: 24px; height: 24px; }
+  nav label b { flex: 1; font-weight: 600; }
+  nav label small { font-size: 12px; font-family: Minecraft, monospace; }
+  #gear:checked ~ main label[for=gear], #supplies:checked ~ main label[for=supplies], #treasure:checked ~ main label[for=treasure] {
+    color: var(--text); background: var(--card); border-color: var(--line); box-shadow: inset 3px 0 0 var(--green); }
+  .note { margin-top: auto; padding: 12px; border-radius: 8px; border: 1px dashed var(--line); color: var(--muted); font-size: 12px; }
+  .note b { color: var(--amber); font-weight: 600; }
+
+  .items { flex: 1; display: none; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 14px; }
+  #gear:checked ~ main .items.gear, #supplies:checked ~ main .items.supplies, #treasure:checked ~ main .items.treasure { display: grid; }
+  .item { display: flex; flex-direction: column; padding: 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+  .item:hover { border-color: var(--green); background: #191e1f; }
+  .item .top { display: flex; align-items: center; gap: 12px; }
+  .pic { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--well); border: 1px solid var(--line); }
+  .pic .mc-icon { width: 40px; height: 40px; }
+  .item h2 { font-size: 15px; font-weight: 600; }
+  .item .qty { color: var(--muted); font-size: 12px; }
+  .item p { margin-top: 10px; color: var(--muted); font-size: 12.5px; }
+  .item .buy { margin-top: auto; display: flex; align-items: center; gap: 8px; }
+  .price { display: flex; align-items: center; gap: 6px; font-family: Minecraft, monospace; font-size: 16px; color: var(--green); }
+  .price .mc-icon { width: 20px; height: 20px; }
+  .price s { color: var(--muted); font-size: 12px; }
+  .btn { margin-left: auto; display: grid; place-items: center; height: 32px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--line);
+    font-weight: 600; font-size: 13px; color: var(--text); cursor: pointer; }
+  .item:hover .btn { border-color: var(--green); color: var(--green); }
+  .btn:hover, .item:hover .btn:hover { background: var(--green); border-color: var(--green); color: #06130b; }
+  .tag { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 99px; font-family: Inter, sans-serif; font-size: 10px; line-height: 16px; font-weight: 700;
+    letter-spacing: .06em; color: #1d1300; background: var(--amber); }
+  .tag.new { color: #06130b; background: var(--green); }
+
+  footer { display: flex; align-items: center; height: 52px; color: var(--muted); font-size: 12px; }
+  footer kbd { display: inline-block; margin: 0 4px 0 12px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; font-family: Minecraft, monospace; font-size: 11px; color: var(--text); }
+  footer kbd:first-child { margin-left: 0; }
 </style>
 </head>
 <body>
-  <header><h1>Ranks</h1><a class="back" href="menu.html">&larr; Menu</a></header>
-  <div class="cards">
-    <div class="card vip">
-      <h2>VIP</h2><div class="price">&pound;4.99 <small>/ month</small></div>
-      <ul><li>Coloured name</li><li>2 homes</li><li>/hat</li></ul>
-      <a class="buy" data-message="<light_purple>VIP: buy it at store.example.com">Choose VIP</a>
+  <input class="shelf" type="radio" name="shelf" id="gear" checked>
+  <input class="shelf" type="radio" name="shelf" id="supplies">
+  <input class="shelf" type="radio" name="shelf" id="treasure">
+
+  <header>
+    <i class="mc-icon i-emerald"></i>
+    <div>
+      <h1>SHOP</h1>
+      <p>Three shelves, priced in emeralds</p>
     </div>
-    <div class="card mvp">
-      <span class="tag">POPULAR</span>
-      <h2>MVP</h2><div class="price">&pound;9.99 <small>/ month</small></div>
-      <ul><li>Everything in VIP</li><li>5 homes</li><li>/fly in the lobby</li></ul>
-      <a class="buy" data-message="<aqua>MVP: buy it at store.example.com">Choose MVP</a>
-    </div>
-    <div class="card legend">
-      <h2>Legend</h2><div class="price">&pound;19.99 <small>/ month</small></div>
-      <ul><li>Everything in MVP</li><li>Unlimited homes</li><li>A pet that follows you</li></ul>
-      <a class="buy" data-message="<gold>Legend: buy it at store.example.com">Choose Legend</a>
-    </div>
-  </div>
+    <div class="gap"></div>
+    <div class="wallet"><img src="head:{player}" alt=""><b>{player}</b><span>Lv {level}</span></div>
+    <a class="back" href="menu.html">Menu</a>
+  </header>
+
+  <main>
+    <nav>
+      <label for="gear"><i class="mc-icon i-sword"></i><b>Gear</b><small>6</small></label>
+      <label for="supplies"><i class="mc-icon i-bread"></i><b>Supplies</b><small>6</small></label>
+      <label for="treasure"><i class="mc-icon i-diamond"></i><b>Treasure</b><small>6</small></label>
+      <div class="note"><b>Starter page.</b> Buying here only sends a message. shop.html says how to charge for real.</div>
+    </nav>
+
+    <section class="items gear">
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-sword"></i></div><div><h2>Iron Sword</h2><div class="qty">Sharpness I</div></div></div>
+        <p>A dependable blade for the first nights out.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>12</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Iron Sword <gray>costs <green>12 emeralds<gray>.">Buy</a></div>
+      </div>
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-pickaxe"></i></div><div><h2>Diamond Pickaxe</h2><div class="qty">Efficiency II</div></div></div>
+        <p>Cuts through deepslate like it is dirt.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>36 <s>48</s><span class="tag">-25%</span></span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Diamond Pickaxe <gray>costs <green>36 emeralds<gray>.">Buy</a></div>
+      </div>
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-shield"></i></div><div><h2>Shield</h2><div class="qty">Unbreaking I</div></div></div>
+        <p>Stops arrows, creepers and bad decisions.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>9</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Shield <gray>costs <green>9 emeralds<gray>.">Buy</a></div>
+      </div>
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-compass"></i></div><div><h2>Compass</h2><div class="qty">Points to spawn</div></div></div>
+        <p>For when every hill looks the same.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>4</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Compass <gray>costs <green>4 emeralds<gray>.">Buy</a></div>
+      </div>
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-map"></i></div><div><h2>Explorer Map</h2><div class="qty">Nearest village</div></div></div>
+        <p>Somebody already walked there, so you know it is real.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>14</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Explorer Map <gray>costs <green>14 emeralds<gray>.">Buy</a></div>
+      </div>
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-clock"></i></div><div><h2>Clock</h2><div class="qty">Tells day from night</div></div></div>
+        <p>Useful underground, where the sun does not visit.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>6</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Clock <gray>costs <green>6 emeralds<gray>.">Buy</a></div>
+      </div>
+    </section>
+
+    <section class="items supplies">
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-bread"></i></div><div><h2>Bread</h2><div class="qty">Stack of 16</div></div></div>
+        <p>Baked this morning. Probably.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>2</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>16 Bread <gray>costs <green>2 emeralds<gray>.">Buy</a></div>
+      </div>
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-apple"></i></div><div><h2>Golden Apple</h2><div class="qty">Single<span class="tag new">NEW</span></div></div></div>
+        <p>Four extra hearts when it matters.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>10</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Golden Apple <gray>costs <green>10 emeralds<gray>.">Buy</a></div>
+      </div>
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-potion-red"></i></div><div><h2>Healing Potion</h2><div class="qty">Instant Health II</div></div></div>
+        <p>Drink first, ask what hit you later.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>8</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Healing Potion <gray>costs <green>8 emeralds<gray>.">Buy</a></div>
+      </div>
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-potion"></i></div><div><h2>Swiftness Potion</h2><div class="qty">3 minutes</div></div></div>
+        <p>The shortest way between two points.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>7</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Swiftness Potion <gray>costs <green>7 emeralds<gray>.">Buy</a></div>
+      </div>
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-potion-green"></i></div><div><h2>Leaping Potion</h2><div class="qty">3 minutes</div></div></div>
+        <p>Fences are a suggestion.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>7</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Leaping Potion <gray>costs <green>7 emeralds<gray>.">Buy</a></div>
+      </div>
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-potion-gold"></i></div><div><h2>Fire Resistance</h2><div class="qty">8 minutes</div></div></div>
+        <p>For a relaxed swim in the Nether.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>11</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Fire Resistance Potion <gray>costs <green>11 emeralds<gray>.">Buy</a></div>
+      </div>
+    </section>
+
+    <section class="items treasure">
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-diamond"></i></div><div><h2>Diamond</h2><div class="qty">Single</div></div></div>
+        <p>Skip the mining, keep the bragging.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>20</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Diamond <gray>costs <green>20 emeralds<gray>.">Buy</a></div>
+      </div>
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-gold"></i></div><div><h2>Gold Ingot</h2><div class="qty">Stack of 8</div></div></div>
+        <p>Piglins will hear you coming.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>12</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>8 Gold Ingots <gray>cost <green>12 emeralds<gray>.">Buy</a></div>
+      </div>
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-key"></i></div><div><h2>Crate Key</h2><div class="qty">Opens one crate<span class="tag">RARE</span></div></div></div>
+        <p>What is inside is between you and the crate.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>30</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Crate Key <gray>costs <green>30 emeralds<gray>.">Buy</a></div>
+      </div>
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-book"></i></div><div><h2>Enchanted Book</h2><div class="qty">Mending</div></div></div>
+        <p>The one enchantment everybody wants.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>42</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Mending Book <gray>costs <green>42 emeralds<gray>.">Buy</a></div>
+      </div>
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-chest"></i></div><div><h2>Ender Chest</h2><div class="qty">Single</div></div></div>
+        <p>Your things, wherever you happen to be.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>24</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Ender Chest <gray>costs <green>24 emeralds<gray>.">Buy</a></div>
+      </div>
+      <div class="item">
+        <div class="top"><div class="pic"><i class="mc-icon i-heart"></i></div><div><h2>Extra Heart</h2><div class="qty">Until you log out</div></div></div>
+        <p>One more mistake you are allowed to make.</p>
+        <div class="buy"><span class="price"><i class="mc-icon i-emerald"></i>18</span>
+          <a class="btn" data-sound="entity.villager.yes" data-message="<gray>Shop <dark_gray>» <white>Extra Heart <gray>costs <green>18 emeralds<gray>.">Buy</a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer><kbd>F</kbd> back <kbd>Sneak</kbd> close</footer>
 </body>
 </html>

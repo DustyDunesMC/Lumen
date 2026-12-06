@@ -282,7 +282,7 @@ class PersonalShareTest {
      */
     @Test
     void theShippedMarketIsShared() throws Exception {
-        Path src = Path.of("src/main/resources/pages");
+        Path src = Path.of("examples/classic");
         try (var all = Files.walk(src)) {
             for (Path p : (Iterable<Path>) all::iterator) {
                 Path to = dir.resolve(src.relativize(p).toString());

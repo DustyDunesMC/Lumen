@@ -29,7 +29,7 @@ public final class NestedHovers {
     private static final int COLS = 16, ROWS = 9;
 
     public static void main(String[] args) throws Exception {
-        Path from = Path.of(System.getProperty("dir", "src/main/resources/pages"));
+        Path from = Path.of(System.getProperty("dir", "examples/classic"));
         int most = Integer.getInteger("pairs", 4), capacity = Integer.getInteger("layers", 32), rest = Integer.getInteger("rest", 800);
         Path dir = Files.createTempDirectory("nested-hovers");
         HoverTimeline.copy(from, dir);

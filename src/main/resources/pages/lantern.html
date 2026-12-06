@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lantern Drift</title>
+<!--
+  A page with a script: a whole game drawn on a <canvas>, 30 times a second (ui:fps; 20 without it).
+  Space or a click puffs the lantern up, and it sinks between puffs. Fly it through the gaps in the rock.
+
+  A script draws on the canvas and nothing else: the title, the hints and the Menu button round it are
+  ordinary HTML and CSS. It hears the keys a seated player has (W A S D, Space, Control, Q, 1 to 9) and
+  the mouse over the canvas, and plays sounds with mcgui.sound("name volume pitch").
+
+  The game is 240 x 135 big pixels, each drawn 3 x 3, so every shape is a few fillRects. To give a reward
+  for a score, draw a "Claim" the player clicks and call mcgui.command(...) from that click: a script may
+  run a command only while the player's own click or key press is being handled.
+
+  The first page with a script a server opens fetches the script engine (2.4 MB, once).
+-->
+<meta name="ui:fps" content="30">
+<meta name="ui:open-sound" content="block.note_block.chime 0.6 1.4">
+<style>
+  :root { --night: #0b0c1c; --line: #2a2c4c; --text: #eceaf8; --soft: #8c8fb4; --warm: #ffb45a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); }
+  h1, p { margin: 0; }
+  body { font-family: Inter, sans-serif; font-size: 13px; color: var(--text);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: radial-gradient(circle at 50% 46%, #1b1a3c 0, var(--night) 62%); }
+
+  .bar { width: 724px; display: flex; align-items: center; gap: 12px; }
+  .bar h1 { font-family: Minecraft, monospace; font-size: 22px; line-height: 26px; font-weight: 400; letter-spacing: 2px; color: var(--warm); }
+  .bar p { color: var(--soft); }
+  .bar .push { margin-left: auto; }
+
+  canvas { display: block; border: 2px solid var(--line); box-shadow: 0 0 0 4px #06070f, 0 18px 50px rgba(0, 0, 0, .6); }
+
+  kbd { display: inline-block; min-width: 22px; padding: 0 6px; margin-right: 6px; border-radius: 4px; text-align: center;
+    font-family: Minecraft, monospace; font-size: 12px; line-height: 20px; color: var(--text);
+    background: #1b1d36; border: 1px solid var(--line); border-bottom-width: 3px; }
+  .hint { display: flex; align-items: center; color: var(--soft); }
+  .btn { display: grid; place-items: center; height: 32px; padding: 0 16px; border-radius: 6px; font-weight: 600; text-decoration: none;
+    color: var(--text); background: #1b1d36; border: 1px solid var(--line); cursor: pointer; }
+  .btn:hover { color: #1a1206; background: var(--warm); border-color: var(--warm); }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <h1>LANTERN DRIFT</h1>
+    <p class="push">Keep the flame off the rock.</p>
+  </div>
+
+  <canvas id="game" width="720" height="405"></canvas>
+
+  <div class="bar">
+    <span class="hint"><kbd>Space</kbd>or a click puffs it up</span>
+    <a class="btn push" href="menu.html" data-key="q">Menu (Q)</a>
+  </div>
+
+<script>
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+
+  // The game's own pixels: 240 x 135, drawn S times the size.
+  var S = 3, W = 240, H = 135;
+  var GROUND = 122;                       // where the grass starts
+  var LX = 60, LW = 9, LH = 12;           // the lantern: where it flies and how big it is
+  var GRAVITY = 320, PUFF = -110;         // pixels a second, and what a puff sets its speed to
+  var ROCK_W = 24, SPACING = 96;
+
+  var mode = 'ready';                     // ready, flying, falling (after a hit), over
+  var clock = 0, last = performance.now();
+  var y = 58, vy = 0, score = 0, best = 0, record = false;
+  var scroll = 0, speed = 56, since = 0, flash = 0, held = false;
+  var rocks = [], sparks = [];
+
+  // Sky bands, top to bottom, and where the stars and the far-off lanterns are: the same every time.
+  var SKY = ['#11112a', '#161538', '#1e1a48', '#2b1f57', '#402562', '#5e2e69', '#84396b', '#b04d69', '#d97560'];
+  var seed = 7;
+  function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  var stars = [], drifters = [];
+  for (var i = 0; i < 46; i++) stars.push({ x: Math.floor(rnd() * W), y: Math.floor(rnd() * 74), phase: rnd() * 6.3 });
+  for (var j = 0; j < 7; j++) drifters.push({ x: rnd() * W, y: 20 + rnd() * 70, rise: 2 + rnd() * 3 });
+
+  function px(x, y, w, h, colour) {
+    ctx.fillStyle = colour;
+    ctx.fillRect(Math.round(x) * S, Math.round(y) * S, Math.round(w) * S, Math.round(h) * S);
+  }
+
+  // ---------------------------------------------------------------- the player's one button
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== ' ' && e.key !== 'w') return;
+    if (!held) press();
+    held = true;
+  });
+  document.addEventListener('keyup', function (e) { if (e.key === ' ' || e.key === 'w') held = false; });
+  canvas.addEventListener('mousedown', press);
+
+  function press() {
+    if (mode === 'ready') { start(); puff(); }
+    else if (mode === 'flying') puff();
+    else if (mode === 'over' && since > 0.7) { start(); puff(); }
+  }
+
+  function start() {
+    mode = 'flying';
+    y = 58; vy = 0; score = 0; record = false; speed = 56; since = 0;
+    rocks = []; sparks = [];
+    addRock(W + 30);
+  }
+
+  function puff() {
+    vy = PUFF;
+    for (var i = 0; i < 4; i++) spark(LX + 2 + Math.random() * 5, y + LH, -20 - Math.random() * 20, 20 + Math.random() * 30, 0.45, '#ffcf7a');
+    mcgui.sound('entity.phantom.flap 0.3 1.8');
+  }
+
+  function spark(x, y, vx, vy, life, colour) {
+    sparks.push({ x: x, y: y, vx: vx, vy: vy, life: life, age: 0, colour: colour });
+  }
+
+  function addRock(x) {
+    var gap = Math.max(42, 56 - score * 0.7);
+    var before = rocks.length ? rocks[rocks.length - 1].mid : 62;
+    var lo = Math.max(12 + gap / 2, before - 40), hi = Math.min(GROUND - 12 - gap / 2, before + 40);
+    rocks.push({ x: x, mid: Math.round(lo + Math.random() * (hi - lo)), gap: Math.round(gap), passed: false });
+  }
+
+  // ---------------------------------------------------------------- one step of the game
+
+  function update(dt) {
+    clock += dt;
+    since += dt;
+    flash = Math.max(0, flash - dt * 3);
+
+    for (var i = sparks.length - 1; i >= 0; i--) {
+      var s = sparks[i];
+      s.age += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 60 * dt;
+      if (s.age >= s.life) sparks.splice(i, 1);
+    }
+    for (var d = 0; d < drifters.length; d++) {
+      drifters[d].y -= drifters[d].rise * dt;
+      if (drifters[d].y < -3) { drifters[d].y = 96; drifters[d].x = Math.random() * W; }
+    }
+
+    if (mode === 'ready') {
+      scroll += 30 * dt;
+      y = 58 + Math.sin(clock * 2.4) * 4;
+      return;
+    }
+    if (mode === 'over') return;
+
+    vy += GRAVITY * dt;
+    y += vy * dt;
+
+    if (mode === 'falling') {
+      // The flame is out: it drops to the grass, and the round is over when it lands.
+      if (y + LH >= GROUND) { y = GROUND - LH; mode = 'over'; since = 0; }
+      return;
+    }
+
+    scroll += speed * dt;
+    if (y < 1) { y = 1; vy = 0; }
+    for (var r = rocks.length - 1; r >= 0; r--) {
+      var rock = rocks[r];
+      rock.x -= speed * dt;
+      if (!rock.passed && rock.x + ROCK_W < LX) {
+        rock.passed = true;
+        score++;
+        speed = Math.min(88, 56 + score * 1.4);
+        flash = 1;
+        mcgui.sound('block.note_block.chime 0.6 ' + Math.min(2, 1 + score * 0.04).toFixed(2));
+      }
+      if (rock.x < -ROCK_W - 6) rocks.splice(r, 1);
+    }
+    if (rocks[rocks.length - 1].x < W - SPACING) addRock(rocks[rocks.length - 1].x + SPACING);
+
+    // A hit: the grass, or a rock, with a pixel of mercy on every side of the lantern.
+    var hit = y + LH >= GROUND;
+    for (var k = 0; k < rocks.length && !hit; k++) {
+      var q = rocks[k];
+      if (LX + LW - 1 > q.x && LX + 1 < q.x + ROCK_W && (y + 1 < q.mid - q.gap / 2 || y + LH - 1 > q.mid + q.gap / 2)) hit = true;
+    }
+    if (hit) crash();
+  }
+
+  function crash() {
+    mode = 'falling';
+    vy = Math.min(vy, -40);
+    record = score > best;
+    if (record) best = score;
+    for (var i = 0; i < 18; i++) {
+      var a = Math.random() * 6.3, v = 25 + Math.random() * 60;
+      spark(LX + LW / 2, y + LH / 2, Math.cos(a) * v, Math.sin(a) * v - 20, 0.5 + Math.random() * 0.5, i % 3 ? '#ffb45a' : '#fff1c2');
+    }
+    mcgui.sound('block.glass.break 0.6 1.1');
+    if (record && score > 0) mcgui.sound('ui.toast.challenge_complete 0.4 1');
+  }
+
+  // ---------------------------------------------------------------- the picture
+
+  function ridge(x, far) {
+    return far ? 20 + 9 * Math.sin(x * 0.031) + 5 * Math.sin(x * 0.083 + 1.3)
+               : 9 + 6 * Math.sin(x * 0.058 + 2) + 3 * Math.sin(x * 0.17);
+  }
+
+  function drawSky() {
+    for (var b = 0; b < SKY.length; b++) px(0, b * 15, W, 15, SKY[b]);
+    for (var i = 0; i < stars.length; i++) {
+      var tw = Math.sin(clock * 1.7 + stars[i].phase);
+      if (tw > -0.6) px(stars[i].x, stars[i].y, 1, 1, tw > 0.5 ? '#ffffff' : '#9a98cc');
+    }
+    // The moon: a disc in rows, with two craters.
+    var rows = [6, 10, 12, 14, 14, 16, 16, 16, 16, 14, 14, 12, 10, 6];
+    for (var m = 0; m < rows.length; m++) px(190 - rows[m] / 2, 14 + m, rows[m], 1, '#f4e9c6');
+    px(186, 18, 3, 2, '#dcd0a6'); px(192, 23, 4, 3, '#dcd0a6'); px(185, 24, 2, 2, '#dcd0a6');
+
+    // Other people's lanterns, a long way off.
+    for (var d = 0; d < drifters.length; d++) {
+      var dx = ((drifters[d].x - scroll * 0.1) % W + W) % W;
+      px(dx, drifters[d].y, 1, 1, '#ffe2a0');
+      px(dx, drifters[d].y + 1, 1, 1, '#ff9a3c');
+    }
+
+    // Two ridges, the far one slower than the near one.
+    for (var x = 0; x < W; x += 4) {
+      var far = Math.round(ridge(x + Math.floor(scroll * 0.12 / 4) * 4, true) / 2) * 2;
+      px(x, GROUND - far, 4, far, '#3b2459');
+    }
+    for (var n = 0; n < W; n += 4) {
+      var near = Math.round(ridge(n + Math.floor(scroll * 0.3 / 4) * 4, false) / 2) * 2;
+      px(n, GROUND - near, 4, near, '#24173f');
+    }
+  }
+
+  function drawRock(rock) {
+    var x = Math.round(rock.x), top = rock.mid - rock.gap / 2, bottom = rock.mid + rock.gap / 2;
+    piece(x, 0, top);
+    piece(x, bottom, GROUND - bottom);
+    // The lips of the gap, and a lamp on each that brightens once the lantern is through.
+    px(x - 2, top - 4, ROCK_W + 4, 4, '#474d76'); px(x - 2, top - 1, ROCK_W + 4, 1, '#6a72a6');
+    px(x - 2, bottom, ROCK_W + 4, 4, '#474d76'); px(x - 2, bottom, ROCK_W + 4, 1, '#6a72a6');
+    var lamp = rock.passed ? '#fff1c2' : '#d9963f';
+    px(x + ROCK_W / 2 - 1, top, 2, 3, lamp);
+    px(x + ROCK_W / 2 - 1, bottom - 3, 2, 3, lamp);
+  }
+
+  function piece(x, y, h) {
+    if (h <= 0) return;
+    px(x, y, ROCK_W, h, '#2c3049');
+    px(x, y, 2, h, '#3e4366');
+    px(x + ROCK_W - 3, y, 3, h, '#1d2033');
+    // Courses of blocks: a seam every 6 pixels, the joints of one course between the joints of the next.
+    for (var row = 0; row * 6 < h; row++) {
+      var ry = y + row * 6;
+      px(x, ry, ROCK_W, 1, '#1d2033');
+      var off = row % 2 ? 4 : 10;
+      var jh = Math.min(6, h - row * 6);
+      px(x + off, ry, 1, jh, '#1d2033');
+      px(x + off + 12, ry, 1, jh, '#1d2033');
+    }
+  }
+
+  function drawGround() {
+    px(0, GROUND, W, 2, '#3f9068');
+    px(0, GROUND + 2, W, 1, '#2b6a4d');
+    px(0, GROUND + 3, W, H - GROUND - 3, '#1b1730');
+    var shift = Math.floor(scroll) % 16;
+    for (var x = -shift; x < W; x += 16) {
+      px(x, GROUND - 1, 1, 1, '#3f9068');
+      px(x + 9, GROUND - 1, 2, 1, '#3f9068');
+      px(x + 3, GROUND + 6, 5, 1, '#282243');
+      px(x + 11, GROUND + 9, 4, 1, '#282243');
+    }
+  }
+
+  function drawLantern() {
+    var x = LX, top = Math.round(y), lit = mode !== 'falling' && mode !== 'over';
+    if (lit) {
+      // Its light, on whatever is near it.
+      var cx = (x + LW / 2) * S, cy = (top + LH / 2) * S;
+      var glow = ctx.createRadialGradient(cx, cy, 2 * S, cx, cy, 30 * S);
+      glow.addColorStop(0, 'rgba(255, 176, 84, 0.42)');
+      glow.addColorStop(1, 'rgba(255, 176, 84, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(cx - 30 * S, cy - 30 * S, 60 * S, 60 * S);
+    }
+    var paper = lit ? '#ff9a3a' : '#7d5a4a', edge = lit ? '#e2772a' : '#5e443a', wood = '#3a2414';
+    px(x + 2, top, 5, 1, wood);
+    px(x + 1, top + 1, 7, 1, paper);
+    px(x, top + 2, 9, 7, paper);
+    px(x + 1, top + 9, 7, 1, paper);
+    px(x, top + 2, 1, 7, edge); px(x + 8, top + 2, 1, 7, edge);
+    px(x + 2, top + 10, 5, 1, wood);
+    if (lit) {
+      px(x + 2, top + 3, 5, 5, '#ffcf73');
+      var flick = Math.sin(clock * 23) > 0 ? 1 : 0;
+      px(x + 3, top + 4 + flick, 3, 3, '#fff3c8');
+      px(x + 4, top + 11, 1, 1, '#ffcf73');
+    } else {
+      px(x + 3, top + 4, 3, 3, '#5e443a');
+    }
+  }
+
+  function words(text, x, y, size, colour) {
+    ctx.font = size + 'px Minecraft';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(8, 6, 20, 0.85)';
+    ctx.fillText(text, x * S + Math.max(2, size / 9), y * S + Math.max(2, size / 9));
+    ctx.fillStyle = colour;
+    ctx.fillText(text, x * S, y * S);
+  }
+
+  function draw() {
+    drawSky();
+    for (var r = 0; r < rocks.length; r++) drawRock(rocks[r]);
+    drawGround();
+    for (var i = 0; i < sparks.length; i++) {
+      var s = sparks[i];
+      if (s.age / s.life < 0.7 || Math.floor(clock * 30) % 2) px(s.x, s.y, 1, 1, s.colour);
+    }
+    drawLantern();
+
+    if (mode === 'flying' || mode === 'falling') {
+      words(String(score), W / 2, 16, flash > 0 ? 54 : 48, flash > 0 ? '#fff1c2' : '#ffffff');
+    } else if (mode === 'ready') {
+      words('LIGHT IT', W / 2, 40, 48, '#ffcf73');
+      if (Math.floor(clock * 1.6) % 2 === 0) words('Space or click', W / 2, 62, 24, '#ffffff');
+      if (best > 0) words('Best ' + best, W / 2, 108, 18, '#c9c6ee');
+    } else {
+      ctx.fillStyle = 'rgba(8, 6, 20, 0.62)';
+      ctx.fillRect(0, 30 * S, W * S, 62 * S);
+      words(record && score > 0 ? 'NEW BEST' : 'THE FLAME WENT OUT', W / 2, 43, 36, record && score > 0 ? '#ffcf73' : '#ffffff');
+      words(score + (score === 1 ? ' gap' : ' gaps') + '     best ' + best, W / 2, 61, 24, '#c9c6ee');
+      if (since > 0.7 && Math.floor(clock * 1.6) % 2 === 0) words('Space to light another', W / 2, 79, 18, '#ffffff');
+    }
+  }
+
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>
