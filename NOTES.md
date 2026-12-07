@@ -1,4 +1,10 @@
-# MC GUI: notes for whoever works on it
+# Notes for whoever works on Lumen
+
+These started as MC GUI 0.9.0's notes, written by its authors at resourcepack.ai, and are the record of how real
+clients behave: what was measured, what broke and why the code is the way it is. Until the phase that ports a part of
+the code rewrites its section (see [`PORTING.md`](PORTING.md)), a section still describes MC GUI's Bukkit plugin:
+its commands, `config.yml`, Spigot, Paper and Folia. Keep the client behavior it records; drop only what Lumen
+dropped.
 
 HTML pages in game (2026-10-09), drawn through the framework in `framework/`:
 pictures on walls of maps and in seated fullscreen views. It was
