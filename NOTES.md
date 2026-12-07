@@ -1695,6 +1695,10 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
     the teleport to the seat are each their own packet in Minestom, and applied a frame apart the client's view zoomed
     in and out as a view opened (the screen flickered in the first 26.3 test). Upstream wrote the abilities and
     attributes in one write for the same reason.
+  - **A fullscreen view seats its player as it is revealed, not as it opens.** Upstream changed the game mode, hotbar
+    and invisibility at open, and a 16 × 9 picture takes a third of a second or more to send, so the client showed the
+    HUD change (hearts and hunger coming in) and an empty hotbar over the world before the view. A kept overlay still
+    seats at take, which holds the player anyway.
   - **Not ported, and why:** dropping particles for a kept overlay's
     player (1.21.11 drew them after the kept world; 26.3 draws everything before the chain); setting a seated player
     back after a crash (Minestom keeps nothing of a player across restarts). A 26.3 client should show whether the

@@ -200,7 +200,6 @@ public final class Views {
         OpenView view = new OpenView(this, player, content, canvas, wall, frames, options, keeps, speed, camera.yaw(), seat, camera, entities, layers, layerFrames, this.now);
         this.views.put(player.getUuid(), view);
         this.waiting.add(view);
-        this.wire.bundled(player, () -> view.hold.seat(player));
         if (keeps) this.take(view);
         return view;
     }
@@ -367,6 +366,7 @@ public final class Views {
         view.settleBy = this.now + SETTLE_TIMEOUT;
         view.awaitingTeleport = true;
         this.wire.bundled(player, () -> {
+            view.hold.seat(player);
             view.hold.hold(player);
             player.teleport(view.seat.withView(0, 0), null, RelativeFlags.VIEW);
             this.signature(view);
@@ -458,9 +458,11 @@ public final class Views {
     }
 
     /**
-     * A fullscreen view's picture is out: its frames appear, the pointer with them, and the player is held and put on the
-     * seat, their eye on the flagged spot from the first frame after the teleport, looking at the picture's centre. All in
-     * one bundle, so the client switches to the view in one frame.
+     * A fullscreen view's picture is out: its frames appear, the pointer with them, and the player is seated, held and put
+     * on the seat, their eye on the flagged spot from the first frame after the teleport, looking at the picture's centre.
+     * All in one bundle, so the client switches to the view in one frame. Seated only now, not as the view opens: the
+     * picture takes a while to send, and meanwhile their client would show the change of game mode (hearts and hunger
+     * coming), an empty hotbar and the world, before the view.
      */
     private void reveal(OpenView view) {
         Player player = view.player;
@@ -475,6 +477,7 @@ public final class Views {
             this.drawPointer(view);
             view.entities.showPointer();
             this.resendTurnHint(view);
+            view.hold.seat(player);
             view.hold.hold(player);
             player.teleport(view.seat.withView(view.refYaw, 0));
         });
