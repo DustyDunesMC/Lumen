@@ -1,14 +1,12 @@
-package ai.resourcepack.ui.framework.net;
+package net.dustydunes.lumen.send;
 
-import ai.resourcepack.ui.framework.api.Canvas;
-import ai.resourcepack.ui.framework.render.Palette;
-import ai.resourcepack.ui.framework.world.MapWall;
-import org.bukkit.block.BlockFace;
-import org.bukkit.entity.Player;
+import net.dustydunes.lumen.canvas.Canvas;
+import net.dustydunes.lumen.encoding.Palette;
+import net.dustydunes.lumen.maps.MapWall;
+import net.minestom.server.instance.block.BlockFace;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Proxy;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -16,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 
@@ -37,7 +34,7 @@ class MapSenderSettledTest {
         MapWall wall = new MapWall(null, 0, 100, 0, BlockFace.NORTH, COLS, ROWS, 7000);
         client = new Client(wall);
         canvas = new Canvas(PALETTE, COLS, ROWS);
-        sender = new MapSender(client, Integer.MAX_VALUE, Logger.getAnonymousLogger());
+        sender = new MapSender(client, Integer.MAX_VALUE);
         sender.update(List.of(new MapSender.Assignment(player(), wall, canvas, Canvas.Encoding.HI)));
     }
 
@@ -87,14 +84,8 @@ class MapSenderSettledTest {
         return px;
     }
 
-    private static Player player() {
-        UUID id = UUID.randomUUID();
-        return (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class}, (self, m, args) -> switch (m.getName()) {
-            case "getUniqueId" -> id;
-            case "hashCode" -> id.hashCode();
-            case "equals" -> self == args[0];
-            default -> null;
-        });
+    private static UUID player() {
+        return UUID.randomUUID();
     }
 
     /** One client of one wall, frames never re-pointed: each map's colours as patches leave them. */
@@ -119,12 +110,12 @@ class MapSenderSettledTest {
         }
 
         @Override
-        public Frames frames(Player player) {
+        public Frames frames(UUID player) {
             return null;
         }
 
         @Override
-        public boolean write(Player player, List<Object> packets, boolean together, Consumer<Boolean> done) {
+        public boolean write(UUID player, List<Object> packets, boolean together, Consumer<Boolean> done) {
             queue.add(new Write(List.copyOf(packets), done));
             return true;
         }

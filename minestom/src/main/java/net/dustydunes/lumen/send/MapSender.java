@@ -1,10 +1,9 @@
-package ai.resourcepack.ui.framework.net;
+package net.dustydunes.lumen.send;
 
-import ai.resourcepack.ui.framework.api.Canvas;
-import ai.resourcepack.ui.framework.OpenTrace;
-import ai.resourcepack.ui.framework.world.MapPool;
-import ai.resourcepack.ui.framework.world.MapWall;
-import org.bukkit.entity.Player;
+import lombok.extern.slf4j.Slf4j;
+import net.dustydunes.lumen.canvas.Canvas;
+import net.dustydunes.lumen.maps.MapPool;
+import net.dustydunes.lumen.maps.MapWall;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -22,8 +21,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.Function;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 /**
  * Sends each player only the rectangle of each map that changed since what their client last
@@ -48,9 +45,10 @@ import java.util.logging.Logger;
  * should show the same tile, on one wall or several, show one map. The client draws each distinct map with its own
  * draw call every frame, so a lobby of walls showing one page costs it one wall's maps.
  */
+@Slf4j
 public final class MapSender implements AutoCloseable {
     /** One player looking at one wall, showing [canvas] in [encoding]. */
-    public record Assignment(Player player, MapWall wall, Canvas canvas, Canvas.Encoding encoding) {}
+    public record Assignment(UUID player, MapWall wall, Canvas canvas, Canvas.Encoding encoding) {}
 
     private static final class Viewer {
         final Map<Integer, byte[]> sent = new ConcurrentHashMap<>(); // map id -> exact array the client last got
@@ -114,8 +112,7 @@ public final class MapSender implements AutoCloseable {
     private final Map<UUID, Viewer> viewers = new ConcurrentHashMap<>();
     private final AtomicReference<List<Assignment>> latest = new AtomicReference<>(List.of());
     private final AtomicLong bytesSent = new AtomicLong();
-    private final Logger log;
-    private final Thread loop = new Thread(this::run, "MCGUI-send");
+    private final Thread loop = new Thread(this::run, "Lumen-send");
     private volatile boolean closed;
     /** Whether the last pass left tiles to send (out of budget, or the connection full): then the loop looks again soon. */
     private volatile boolean unsent;
@@ -154,12 +151,11 @@ public final class MapSender implements AutoCloseable {
 
     private record Watch(Canvas canvas, Canvas.Encoding encoding) {}
 
-    public MapSender(Wire wire, int bytesPerSecond, Logger log) {
+    public MapSender(Wire wire, int bytesPerSecond) {
         this.wire = wire;
         this.bytesPerSecond = bytesPerSecond;
         this.maxInFlight = Math.max(800_000L, bytesPerSecond / 10L);
         this.burst = bytesPerSecond / 2L;
-        this.log = log;
         loop.setDaemon(true);
     }
 
@@ -185,14 +181,14 @@ public final class MapSender implements AutoCloseable {
     /** Whether [player]'s connection has written out every tile of [wall]'s current picture. */
     public boolean delivered(UUID player, MapWall wall) {
         for (Assignment x : latest.get()) {
-            if (x.player.getUniqueId().equals(player) && x.wall == wall) return delivered(x);
+            if (x.player.equals(player) && x.wall == wall) return delivered(x);
         }
         return false;
     }
 
     /** The same for an assignment handed to {@link #update} (the latest or one before): no looking it up among them all. */
     public boolean delivered(Assignment a) {
-        Viewer v = viewers.get(a.player.getUniqueId());
+        Viewer v = viewers.get(a.player);
         if (v == null) return false;
         MapWall wall = a.wall;
         AtomicLong flying = v.wallInFlight.get(wall);
@@ -296,7 +292,7 @@ public final class MapSender implements AutoCloseable {
         long now = System.nanoTime();
         if (now - lastWarning > 60_000_000_000L) {
             lastWarning = now;
-            log.log(Level.WARNING, "Sending map pictures failed (shown at most once a minute)", e);
+            log.warn("Sending map pictures failed (shown at most once a minute)", e);
         }
     }
 
@@ -314,10 +310,10 @@ public final class MapSender implements AutoCloseable {
         diffs.clear();
         for (Assignment a : assignments) watching.merge(new Watch(a.canvas, a.encoding), 1, Integer::sum);
         for (Assignment a : assignments) {
-            Viewer v = viewers.computeIfAbsent(a.player.getUniqueId(), k -> fresh(k, now));
-            if (seen.add(a.player.getUniqueId())) {
+            Viewer v = viewers.computeIfAbsent(a.player, k -> fresh(k, now));
+            if (seen.add(a.player)) {
                 v.budget = Math.min(v.budget + refill, burst);
-                if (v.pointing == null && (v.pointing = wire.frames(a.player)) != null) recall(a.player.getUniqueId(), v, v.pointing);
+                if (v.pointing == null && (v.pointing = wire.frames(a.player)) != null) recall(a.player, v, v.pointing);
             }
             v.walls.add(a.wall);
             // Each on its own: one that fails must not hold up every assignment after it.
@@ -329,7 +325,7 @@ public final class MapSender implements AutoCloseable {
         }
         for (Assignment a : assignments) {
             try {
-                flush(a.player, viewers.get(a.player.getUniqueId()));
+                flush(a.player, viewers.get(a.player));
             } catch (RuntimeException e) {
                 warn(e);
             }
@@ -435,7 +431,7 @@ public final class MapSender implements AutoCloseable {
                 continue;
             }
             int cost = rect[2] * rect[3];
-            if (v.budget <= 0 || v.inFlight.get() >= maxInFlight) return; // carry on from here next run
+            if (v.budget <= 0 || v.inFlight.get() >= maxInFlight || wire.full(a.player)) return; // carry on from here next run
             AtomicLong wallInFlight = v.wallInFlight.computeIfAbsent(a.wall, w -> new AtomicLong());
             // Counted in flight from now, so delivered() never sees the tile as sent before it is written.
             v.inFlight.addAndGet(cost);
@@ -630,7 +626,7 @@ public final class MapSender implements AutoCloseable {
             if (p == null) return false;
             packets.add(p);
         }
-        if (v.budget <= 0 || v.inFlight.get() >= maxInFlight) {
+        if (v.budget <= 0 || v.inFlight.get() >= maxInFlight || wire.full(a.player)) {
             // All of it next run, from a fresh snapshot: soon, as the budget refills, since nothing is queued to wake for.
             again = true;
             return true;
@@ -670,7 +666,7 @@ public final class MapSender implements AutoCloseable {
     }
 
     /** Writes [v]'s patches from this pass to [player] together, with one flush. */
-    private void flush(Player player, Viewer v) {
+    private void flush(UUID player, Viewer v) {
         if (v == null || v.pending.isEmpty()) return;
         List<Wire.MapPatch> pending = List.copyOf(v.pending);
         List<Patch> patches = List.copyOf(v.patches);
@@ -717,7 +713,7 @@ public final class MapSender implements AutoCloseable {
      * The packets for [made], [v]'s patches [patches] costing [cost], already counted as sent and in flight: if they
      * cannot be made, they are given up on as a failed write would be, so they are sent again.
      */
-    private List<Object> made(Player player, Viewer v, List<Wire.MapPatch> made, List<Patch> patches, long cost) {
+    private List<Object> made(UUID player, Viewer v, List<Wire.MapPatch> made, List<Patch> patches, long cost) {
         try {
             return wire.patches(player, made);
         } catch (RuntimeException | Error e) {
@@ -728,14 +724,13 @@ public final class MapSender implements AutoCloseable {
     }
 
     /** Writes [packets], which carry [patches] costing [cost], to [player]; [together]: as one bundle. */
-    private void write(Player player, Viewer v, List<Object> packets, List<Patch> patches, long cost, boolean together) {
+    private void write(UUID player, Viewer v, List<Object> packets, List<Patch> patches, long cost, boolean together) {
         boolean queued = false;
         try {
             // Completes once netty has compressed the last packet and the socket took it.
             queued = wire.write(player, packets, together, ok -> {
                 if (ok) bytesSent.addAndGet(cost);
                 else forget(v, patches);
-                if (ok && OpenTrace.on()) traced(OpenTrace.of(player.getUniqueId()), packets, patches.size(), cost);
                 landed(v, patches, cost);
             });
         } finally {
@@ -745,21 +740,6 @@ public final class MapSender implements AutoCloseable {
                 landed(v, patches, cost);
             }
         }
-    }
-
-    /** A traced player's [patches] patches went out in [packets], [cost] map bytes in all: what of them was compressed for all. */
-    private void traced(OpenTrace.Open trace, List<Object> packets, int patches, long cost) {
-        if (trace == null) return;
-        long wireBytes = 0;
-        int shared = 0;
-        for (Object p : packets) {
-            long size = wire.wireBytes(p);
-            if (size >= 0) {
-                wireBytes += size;
-                shared++;
-            }
-        }
-        trace.written(cost, wireBytes, patches, shared);
     }
 
     /**

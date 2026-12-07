@@ -1,14 +1,12 @@
-package ai.resourcepack.ui.framework.net;
+package net.dustydunes.lumen.send;
 
-import ai.resourcepack.ui.framework.api.Canvas;
-import ai.resourcepack.ui.framework.render.Palette;
-import ai.resourcepack.ui.framework.world.MapWall;
-import org.bukkit.block.BlockFace;
-import org.bukkit.entity.Player;
+import net.dustydunes.lumen.canvas.Canvas;
+import net.dustydunes.lumen.encoding.Palette;
+import net.dustydunes.lumen.maps.MapWall;
+import net.minestom.server.instance.block.BlockFace;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +14,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
-import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,7 +41,7 @@ class MapSenderSleepTest {
     void aPictureLeftPartSentKeepsTheLoopLooking() throws InterruptedException {
         Canvas canvas = new Canvas(PALETTE, COLS, ROWS);
         // Four tiles a second, a quarter second's worth to start with: the first pass gets one tile of four out.
-        sender = new MapSender(client, 4 * 128 * 128, Logger.getAnonymousLogger());
+        sender = new MapSender(client, 4 * 128 * 128);
         sender.update(List.of(new MapSender.Assignment(player(), wall, canvas, Canvas.Encoding.HI)));
         canvas.draw(noise(1), W, H, 0, 0);
         sender.pass();
@@ -62,11 +59,11 @@ class MapSenderSleepTest {
     /** At rest the loop thread waits for good (not on a timer); a new picture still goes out straight away. */
     @Test
     void asleepAtRestAndAwakeForANewPicture() throws InterruptedException {
-        sender = new MapSender(client, Integer.MAX_VALUE, Logger.getAnonymousLogger());
+        sender = new MapSender(client, Integer.MAX_VALUE);
         Canvas canvas = new Canvas(PALETTE, COLS, ROWS, sender::wake);
         sender.update(List.of(new MapSender.Assignment(player(), wall, canvas, Canvas.Encoding.HI)));
         sender.start();
-        Thread loop = thread("MCGUI-send");
+        Thread loop = thread("Lumen-send");
         canvas.draw(noise(2), W, H, 0, 0);
         awaitShown(canvas);
         awaitState(loop, Thread.State.WAITING);
@@ -110,14 +107,8 @@ class MapSenderSleepTest {
         return px;
     }
 
-    private static Player player() {
-        UUID id = UUID.randomUUID();
-        return (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class}, (self, m, args) -> switch (m.getName()) {
-            case "getUniqueId" -> id;
-            case "hashCode" -> id.hashCode();
-            case "equals" -> self == args[0];
-            default -> null;
-        });
+    private static UUID player() {
+        return UUID.randomUUID();
     }
 
     /** One client of one wall, frames never re-pointed, written to from the send loop's thread. */
@@ -140,12 +131,12 @@ class MapSenderSleepTest {
         }
 
         @Override
-        public Frames frames(Player player) {
+        public Frames frames(UUID player) {
             return null;
         }
 
         @Override
-        public boolean write(Player player, List<Object> packets, boolean together, Consumer<Boolean> done) {
+        public boolean write(UUID player, List<Object> packets, boolean together, Consumer<Boolean> done) {
             queue.add(new Write(List.copyOf(packets), done));
             return true;
         }
