@@ -30,4 +30,4 @@ Stephen (@stephendotgg), resourcepack.ai. Lumen's changes are under the same lic
 - A version based on this one keeps the credit above, has a name of its own, and does not pass itself off as an
   original work.
 
-The bundled fonts keep their own license, the SIL Open Font License (`fonts/*-OFL.txt`).
+The bundled fonts keep their own license, the SIL Open Font License (`core/src/main/resources/fonts/*-OFL.txt`).

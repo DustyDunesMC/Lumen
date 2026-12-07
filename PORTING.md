@@ -63,7 +63,7 @@ MiniMessage is pinned to 5.2.0 as well.
 
 | Path | Verb | Why |
 |---|---|---|
-| `samples/*.html` | move to `core` test resources | `renderSamples` renders them to check the renderer by eye |
+| `samples/*.html` | keep under `examples/` | `renderSamples` renders them to check the renderer by eye. `core`'s tests and benches read them from there |
 | `classic/*` (the market and the rest) | keep under `examples/` | The tests and benches use them, and the demo server shows them |
 | `scripts/pong.html` | keep under `examples/` | The demo's script page |
 | `vanilla/pages/*` | keep under `examples/` | Pages in the game's own look |
@@ -99,10 +99,10 @@ The host gives `Page` its web cache folder, which upstream kept in `plugins/MCGU
 | `OpenTrace.java` | rewrite | `minestom` | Becomes `Lumen.trace(player, on)`. The netty byte counter and the Paper and proxy details go, and the parts Minestom can measure stay |
 | `Settings.java` | rewrite | `minestom` (builder options) | Upstream read `config.yml` once. The builder makes the same options as an immutable object |
 | `TickMeter.java` | rewrite | `minestom` | Measures each tick task on the thread that runs it, for `Lumen.stats()` |
-| `api/Canvas.java` | move | `core` | The picture model and its encodings. No Bukkit |
-| `api/Cpu.java` | move | `core` | The one pool for CPU-heavy work. The renderer uses it |
-| `api/Pointer.java` | move | `core` | Pointer glyphs, which the pack builder needs |
-| `api/HoverLayers.java` | move | `core` | An interface with no Bukkit. `LayerSet` implements it |
+| `api/Canvas.java` | move | `core` (`canvas`) | The picture model and its encodings. No Bukkit |
+| `api/Cpu.java` | move | `core` (`cpu`) | The one pool for CPU-heavy work. The renderer uses it |
+| `api/Pointer.java` | move | `core` (`canvas`) | Pointer glyphs, which the pack builder needs |
+| `api/HoverLayers.java` | move | `core` (`canvas`) | An interface with no Bukkit. `LayerSet` implements it |
 | `api/Click.java`, `api/Key.java`, `api/CloseReason.java` | move | `minestom` | Input types for the view API |
 | `api/HudParts.java` | drop | | It chose which HUD parts the packet filter hid. The pack's shader hides the HUD in a view |
 | `api/UIFramework.java` | rewrite | `minestom` (`Lumen`) | The `Lumen` instance has `canvas`, `placeWall` and `openView` |
@@ -116,16 +116,16 @@ The host gives `Page` its web cache folder, which upstream kept in `plugins/MCGU
 | `net/Nms.java`, `net/Reflect.java`, `net/Names.java` | drop | | Reflection into Spigot and Paper. Minestom exposes its packets and entities directly |
 | `net/ClientVersion.java`, `net/ViaVersionState.java` | drop | | They track ViaVersion on Paper connections. Minestom speaks 26.2, and the handshake gives a client's version if Lumen ever needs it |
 | `net/Hud.java`, `net/HudPackets.java`, `net/HudWire.java`, `net/OwnBars.java` | drop | | HUD hiding by packet interception. The pack's shader hides the HUD in views |
-| `pack/Shaders.java` | move | `core` | With every dialect upstream ships (1.21.11, 26.1, 26.2, 26.3) |
-| `pack/ResourcePack.java` | rewrite | `core` (pack builder), `minestom` (delivery) | Building the pack (shaders, pointer font, sounds, cursors) splits from sending it and tracking who has it. The upload to resourcepack.ai's host goes. The host registers sounds and cursors through the API |
-| `pack/PackServer.java` | move | `core` | The hardened HTTP server. On by default, with an optional public URL |
+| `pack/Shaders.java` | move | `core` (`pack`) | With every dialect upstream ships (1.21.11, 26.1, 26.2, 26.3) |
+| `pack/ResourcePack.java` | rewrite | `core` (`PackBuilder`, `ResourcePack`), `minestom` (delivery) | Building the pack (shaders, pointer font, sounds, cursors) splits from sending it and tracking who has it. `PackBuilder` takes sounds and cursors as bytes and pictures instead of reading folders, and `ResourcePack` is the zip and its SHA-1. The upload to resourcepack.ai's host goes |
+| `pack/PackServer.java` | move | `core` (`pack`) | The hardened HTTP server. On by default, with an optional public URL |
 | `pack/ShaderCode.java` | drop | | Only `SiblingShaders` and `MergeCheck` used it, to read other plugins' merged shaders |
 | `pack/ForeignShaders.java`, `pack/MergeCheck.java`, `pack/Siblings.java`, `pack/SiblingShaders.java`, `pack/OnTop.java`, `pack/JoinOrder.java`, `pack/PackFetch.java` | drop | | They merge with and watch other Bukkit plugins' packs. A Lumen host merges the pack bytes itself |
 | `platform/Platform.java` | drop | | Differences between Spigot and Paper |
 | `platform/Threads.java` | drop | | Folia and the Bukkit scheduler. Lumen uses Minestom's scheduler and acquirables |
 | `platform/Bedrock.java` | rewrite | `minestom` | A `Predicate<Player>` hook that says whether a player can see walls and views |
-| `render/Palette.java`, `render/SymbolHash.java` | move | `core` | The map color table and its encodings |
-| `render/BuilderMark.java` | move | `core` | The mcgui.dev mark, behind the `builder-mark` option (on by default). mcgui.dev's reader depends on its hash and tag, so they must not change |
+| `render/Palette.java`, `render/SymbolHash.java` | move | `core` (`encoding`) | The map color table and its encodings |
+| `render/BuilderMark.java` | move | `core` (`encoding`) | The mcgui.dev mark, behind the `builder-mark` option (on by default). mcgui.dev's reader depends on its hash and tag, so they must not change |
 | `world/MapWall.java` | rewrite | `minestom` | Item frames that exist only on clients, sent per viewer as packets |
 | `world/MapPool.java` | move | `minestom` | No Bukkit |
 | `world/Walls.java` | rewrite | `minestom` | Placed walls, crosshair aim, clicks, scrolling and view distance |
@@ -170,8 +170,8 @@ with their Gradle tasks.
 
 | File | Verb | Why |
 |---|---|---|
-| `html/**` tests and benches (`BandsTest`, `RepaintTest`, `RenderSamples`, `RenderBench`, `StyleBench`, `Torture`, `TortureCases`, `HtmlFuzz`, `RenderDiff`, `AllocBench`, `TileBench`, `HoverCost`, `LoadBench` and the rest) | move to `core` | They test the renderer. `LoadBench`, `TileBench` and `RecordingWire` also drive `MapSender`. Phase 1 decides whether those move with the sender instead |
-| `framework/api/*Test`, `framework/render/*Test`, `framework/pack/ShadersTest`, `PackServerTest` | move to `core` | They test the canvas, palette, shaders and pack server |
+| `html/**` tests and benches (`BandsTest`, `RepaintTest`, `RenderSamples`, `RenderBench`, `StyleBench`, `Torture`, `TortureCases`, `HtmlFuzz`, `RenderDiff`, `AllocBench`, `TileBench`, `HoverCost`, `LoadBench` and the rest) | move to `core` | They test the renderer. `TileBench`, `TileScrollTest` and `RecordingWire` drive `MapSender`, so they move with it to `minestom` in phase 2 |
+| `framework/api/*Test`, `framework/render/*Test`, `framework/pack/ShadersTest`, `PackServerTest` | move to `core` | They test the canvas, palette, shaders and pack server. `ShadersTest` builds the pack with `PackBuilder` and reads JSON with Gson, now a test dependency |
 | `framework/pack/ForeignShadersTest`, `MergeCheckTest`, `OnTopTest`, `RemergeTest`, `ShaderCodeTest`, `SiblingShadersTest`, `TestPacks` | drop | The code they test is dropped |
 | `framework/net/MapSender*Test`, `MapPoolTest` | move to `minestom` | They test the sender through the recording `Wire` |
 | `framework/net/ViaVersionStateTest`, `com/viaversion/.../ViaChannelHandler.java` | drop | ViaVersion support is dropped |
@@ -182,6 +182,13 @@ with their Gradle tasks.
 | `src/paperTest/**` (`HudTest`, `PaperNet`, `SharedCompressionTest`, `SharedCompressionBench`) | drop | They test HUD hiding and shared compression on a Paper server |
 | `src/test/resources/scroll/*` | move to `core` | Long and fixed pages for the scroll tests |
 | `src/test/resources/foreign-shaders/*` | drop | Fixtures for `ForeignShadersTest` |
+
+## Progress
+
+| Phase | State |
+|---|---|
+| 0. Plan and skeleton | Done |
+| 1. `core` | Done. The renderer, canvas, CPU pool, encodings, shaders, pack builder and pack server are in `core`, with no Minestom or Bukkit imports. Their 157 tests pass, and `renderSamples` and the bench tasks run as `:lumen-core:` tasks. Tests and benches run from the repository root, where the example pages are. The rest of upstream's code is still in `src/`, outside the build, until its phase moves it |
 
 ## Settings
 

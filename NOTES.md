@@ -19,11 +19,17 @@ Flying Saucer and OpenHTMLtoPDF stop at CSS 2.1 (no flexbox, no grid), JavaFX
 WebView is a browser with native libraries, and CSSBox (pure Java, claims flex
 and grid) lost variables, grid, the flex header, radii and shadows on an
 ordinary modern page. So jsoup parses and everything after that is ours,
-in `html/`, which has **no Bukkit in it** and is tested on its own:
-`./gradlew renderSamples` renders `examples/samples/*.html` to `build/samples/` at 1x
-and 2x (and scrolled to the end, when a page scrolls). Judge changes there,
-by eye, before going near a server. `-Pdir=src/main/resources/pages` renders
-the example pages the plugin ships; `-Ponly=<name>` one page.
+in `html/` (`core/src/main/java/net/dustydunes/lumen/html`), which has no Minestom or Bukkit in it and is
+tested on its own. `./gradlew :lumen-core:renderSamples` renders `examples/samples/*.html` to
+`core/build/samples/` at 1x and 2x, and scrolled to the end when a page scrolls. Judge changes there, by eye,
+before going near a server. `-Pdir=<folder>` renders another folder of pages, relative to the repository root,
+and `-Ponly=<name>` renders one page.
+
+`core` also holds what the renderer's pictures become: `canvas` (`Canvas`, `Pointer`, `HoverLayers`), `cpu`
+(`Cpu`), `encoding` (`Palette`, `SymbolHash`, `BuilderMark`) and `pack` (`Shaders`, `PackBuilder`,
+`ResourcePack`, `PackServer`). Its tests and benches run from the repository root, where the example pages are.
+The bench tasks (`renderBench`, `styleBench`, `torture`, `loadBench`, `allocBench`, `hoverCost`, `renderDiff`,
+`benchClasspath`) are `:lumen-core:` tasks and take the same `-P` options as before.
 
 | Package | What |
 |---|---|
