@@ -83,7 +83,7 @@ public final class Shaders {
 
         /** The overlay directory this dialect's files go in, or null for the pack's root. */
         public String overlay() {
-            return this == V26_3 ? null : "uiengine_" + name().substring(1).toLowerCase(Locale.ROOT);
+            return this == V26_3 ? null : "lumen_" + name().substring(1).toLowerCase(Locale.ROOT);
         }
 
         /**
@@ -1536,19 +1536,19 @@ public final class Shaders {
         StringBuilder passes = new StringBuilder("""
                     {
                       "vertex_shader": "minecraft:core/screenquad",
-                      "fragment_shader": "uiengine:post/pointer_find",
+                      "fragment_shader": "lumen:post/pointer_find",
                       "inputs": [{"sampler_name": "In", "target": "minecraft:main"}],
                       "output": "ptr_a"
                     },
                     {
                       "vertex_shader": "minecraft:core/screenquad",
-                      "fragment_shader": "uiengine:post/pointer_grow",
+                      "fragment_shader": "lumen:post/pointer_grow",
                       "inputs": [{"sampler_name": "In", "target": "ptr_a"}],
                       "output": "ptr_b"
                     },
                     {
                       "vertex_shader": "minecraft:core/screenquad",
-                      "fragment_shader": "uiengine:post/pointer_fill",
+                      "fragment_shader": "lumen:post/pointer_fill",
                       "inputs": [{"sampler_name": "In", "target": "ptr_b"}],
                       "output": "minecraft:main"
                     }""");
@@ -1733,8 +1733,8 @@ public final class Shaders {
         passes.append(",\n").append(keepPasses("minecraft:main", "ov_a", "ov_b", "ov_kept"));
         passes.append(",\n").append("""
                     {
-                      "vertex_shader": "uiengine:post/overlay_signed_in",
-                      "fragment_shader": "uiengine:post/overlay_outline",
+                      "vertex_shader": "lumen:post/overlay_signed_in",
+                      "fragment_shader": "lumen:post/overlay_outline",
                       "inputs": [{"sampler_name": "In", "target": "ov_a"}],%s
                       "output": "minecraft:entity_outline"
                     }""".formatted(!particlesAfter ? "" : """
@@ -1777,8 +1777,8 @@ public final class Shaders {
                       "output": "final"
                     },
                     {
-                      "vertex_shader": "uiengine:post/overlay_relay",
-                      "fragment_shader": "uiengine:post/overlay_relay",
+                      "vertex_shader": "lumen:post/overlay_relay",
+                      "fragment_shader": "lumen:post/overlay_relay",
                       "inputs": [{"sampler_name": "Main", "target": "minecraft:main"}],
                       "output": "final"
                     }""";
@@ -1812,8 +1812,8 @@ public final class Shaders {
             if (k > 0) passes.append(",\n");
             passes.append("""
                     {
-                      "vertex_shader": "uiengine:post/%s",
-                      "fragment_shader": "uiengine:post/%s",
+                      "vertex_shader": "lumen:post/%s",
+                      "fragment_shader": "lumen:post/%s",
                       "inputs": [%s],
                       "output": "%s",
                       "uniforms": {"OverlayConfig": [{"name": "BlurDir", "type": "vec2", "value": [%s]}, {"name": "Last", "type": "float", "value": %s}]}
@@ -1821,16 +1821,16 @@ public final class Shaders {
         }
         passes.append(",\n").append("""
                     {
-                      "vertex_shader": "uiengine:post/overlay_signed_main",
-                      "fragment_shader": "uiengine:post/overlay_mask",
+                      "vertex_shader": "lumen:post/overlay_signed_main",
+                      "fragment_shader": "lumen:post/overlay_mask",
                       "inputs": [{"sampler_name": "Main", "target": "%s"}, {"sampler_name": "MainDepth", "target": "minecraft:main", "use_depth_buffer": true}],
                       "output": "%s"
                     }""".formatted(world, a));
         for (String pass : beforeCompose) passes.append(",\n").append(pass);
         passes.append(",\n").append("""
                     {
-                      "vertex_shader": "uiengine:post/overlay_signed_in",
-                      "fragment_shader": "uiengine:post/overlay_compose",
+                      "vertex_shader": "lumen:post/overlay_signed_in",
+                      "fragment_shader": "lumen:post/overlay_compose",
                       "inputs": [{"sampler_name": "In", "target": "%s"}, {"sampler_name": "Kept", "target": "%s"}],
                       "output": "minecraft:main"
                     }""".formatted(a, kept));

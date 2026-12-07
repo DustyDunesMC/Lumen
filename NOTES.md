@@ -27,7 +27,10 @@ and `-Ponly=<name>` renders one page.
 
 `core` also holds what the renderer's pictures become: `canvas` (`Canvas`, `Pointer`, `HoverLayers`), `cpu`
 (`Cpu`), `encoding` (`Palette`, `SymbolHash`, `BuilderMark`) and `pack` (`Shaders`, `PackBuilder`,
-`ResourcePack`, `PackServer`). Its tests and benches run from the repository root, where the example pages are.
+`ResourcePack`, `PackServer`). Its tests and benches run from the repository root, where the example pages are. The pack's
+assets live in the `lumen` namespace (MC GUI's was `uiengine`): sounds play as `lumen:<name>`, the pointer
+font is `lumen:pointer`, the post shaders are `lumen:post/*` and the overlays are `lumen_<version>`.
+`PackBuilderTest` checks that every name a post effect, the font or `sounds.json` gives is in the pack.
 The bench tasks (`renderBench`, `styleBench`, `torture`, `loadBench`, `allocBench`, `hoverCost`, `renderDiff`,
 `benchClasspath`) are `:lumen-core:` tasks and take the same `-P` options as before.
 
@@ -643,7 +646,7 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
   `#include` for `#moj_import`, both uniform blocks reordered, and order-
   independent transparency in `text.fsh`. `Shaders` is written once in the 26.3
   form and `to262` derives the old one; the pack ships 26.3 at its root and
-  26.2 in the overlay `uiengine_26_2` (formats 88 to 96). An integer
+  26.2 in the overlay `lumen_26_2` (formats 88 to 96). An integer
   `max_format` of 97 covers 97.1 (checked against 26.3's own codec). A third
   dialect means a third overlay and a look at `include/globals.glsl` and
   `dynamictransforms.glsl` for that version: std140 member order IS the layout.
@@ -658,8 +661,8 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
   did not change, so each chain is one file at the pack root and only its
   shaders come in two dialects. `glslangValidator -V --amb` checks the 26.3
   form offline the way shaderc does (`-S frag` without `-V` the 26.2 one).
-- **Before 26.2** (2026-10-25) there are two more overlays, `uiengine_26_1`
-  (84-87) and `uiengine_1_21_11` (75-83), each a full set replacing the root's. The text shader is `rendertype_text` there, ONE shader
+- **Before 26.2** (2026-10-25) there are two more overlays, `lumen_26_1`
+  (84-87) and `lumen_1_21_11` (75-83), each a full set replacing the root's. The text shader is `rendertype_text` there, ONE shader
   for GUI and world text (26.2 compiles `text` per `IS_GUI`), so `Shaders.presplit`
   turns each `#ifdef`/`#ifndef IS_GUI` inside a function into a run-time test of
   the projection (`mcb_gui()`, orthographic) and decides every other conditional
@@ -735,8 +738,8 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
   `rigs/compat/PackMerge/tools/Meta.java`), BetterHud skipped our pack.mcmeta (it parses `formats` and
   found none) so old clients got 26.3's shaders and dropped the pack, and ItemsAdder does the first or the second.
   Alone, `formats` above 64 is refused as deprecated. So `ResourcePack.mcmeta` gives both keys on every entry plus
-  `uiengine_none` (64, a folder that does not exist), which keeps the list in the old-key mode either way.
-  26.3's files are also in `uiengine_26_3`, and the post chains in every overlay: in a merged pack the root is
+  `lumen_none` (64, a folder that does not exist), which keeps the list in the old-key mode either way.
+  26.3's files are also in `lumen_26_3`, and the post chains in every overlay: in a merged pack the root is
   shared (last copy wins) and other plugins put their text shaders in overlays, which beat any root file; mergers
   list our entries after theirs, and the last applicable overlay wins (`CompositePackResources`). CraftEngine
   writes `max_format: 97` back as `[97, 0]`, so 26.3 (97.1) falls back to the root there, which is ours as well.

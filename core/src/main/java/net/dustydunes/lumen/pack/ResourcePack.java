@@ -16,7 +16,7 @@ import java.util.UUID;
 public record ResourcePack(byte[] bytes, String sha1) {
 
     /** The id players are sent the pack under, so it goes beside any other pack and a resend replaces it. */
-    public static final UUID ID = UUID.nameUUIDFromBytes("uiengine:pack".getBytes(StandardCharsets.UTF_8));
+    public static final UUID ID = UUID.nameUUIDFromBytes("lumen:pack".getBytes(StandardCharsets.UTF_8));
 
     /**
      * A pack of these bytes, with their SHA-1 worked out.

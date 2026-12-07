@@ -37,15 +37,15 @@ import java.util.zip.ZipOutputStream;
  * merged pack.mcmeta holds other packs' entries too, and once any entry reaches a format below 65 the game refuses every
  * overlay without {@code formats}, and with it the whole pack ({@code PackFormat.validateHolderList}). Alone,
  * {@code formats} on a range above 64 is refused as deprecated unless some entry reaches below 65, which
- * {@code uiengine_none} does: a directory that does not exist, for a format no game that loads this pack has.
+ * {@code lumen_none} does: a directory that does not exist, for a format no game that loads this pack has.
  *
  * <p>PNGs are encoded through a memory cache: {@code ImageIO.write} to a plain stream buffers through a file in the temp
  * folder, and a host's full {@code /tmp} then stopped the pack from building.
  */
 public final class PackBuilder {
 
-    /** The namespace of the pack's own assets: the pointer font, cursors and sounds ({@code uiengine:door}). */
-    public static final String NAMESPACE = "uiengine";
+    /** The namespace of the pack's own assets: the pointer font, cursors and sounds ({@code lumen:door}). */
+    public static final String NAMESPACE = "lumen";
 
     private static final Pattern CURSOR_NAME = Pattern.compile("[a-z0-9_-]+");
 
@@ -65,7 +65,7 @@ public final class PackBuilder {
     }
 
     /**
-     * Adds a sound, played as {@code uiengine:<name>}: {@code menu/open} is {@code uiengine:menu/open}.
+     * Adds a sound, played as {@code lumen:<name>}: {@code menu/open} is {@code lumen:menu/open}.
      *
      * @param name lower case letters, digits and {@code _ - . /}, as the game takes in a resource location.
      * @param ogg  the Ogg Vorbis file.
@@ -121,16 +121,16 @@ public final class PackBuilder {
 
     /**
      * The overlay directory a dialect's files are in: its own, and for 26.3, whose files are also the root's,
-     * {@code uiengine_26_3}.
+     * {@code lumen_26_3}.
      */
     static String overlayOf(Shaders.Dialect dialect) {
-        return dialect.overlay() != null ? dialect.overlay() : "uiengine_26_3";
+        return dialect.overlay() != null ? dialect.overlay() : "lumen_26_3";
     }
 
     private static String mcmeta() {
         List<String> overlays = new ArrayList<>();
         overlays.add("""
-                {"directory": "uiengine_none", "min_format": 64, "max_format": 64, "formats": [64, 64]}""");
+                {"directory": "lumen_none", "min_format": 64, "max_format": 64, "formats": [64, 64]}""");
         for (Shaders.Dialect d : Shaders.Dialect.values()) {
             String entry = """
                     {"directory": "%s", "min_format": %d, "max_format": %d, "formats": [%d, %d]}""";

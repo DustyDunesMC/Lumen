@@ -243,10 +243,10 @@ class ShadersTest {
         known.add("minecraft:main");
         known.add("minecraft:entity_outline");
         java.util.Map<String, String> vertex = java.util.Map.of(
-                "uiengine:post/overlay_take", Shaders.overlayTakeVsh(Shaders.Dialect.V26_3),
-                "uiengine:post/overlay_blur", Shaders.overlayBlurVsh(Shaders.Dialect.V26_3),
-                "uiengine:post/overlay_signed_main", Shaders.overlaySignedVsh(Shaders.Dialect.V26_3, "MainSampler"),
-                "uiengine:post/overlay_signed_in", Shaders.overlaySignedVsh(Shaders.Dialect.V26_3, "InSampler"));
+                "lumen:post/overlay_take", Shaders.overlayTakeVsh(Shaders.Dialect.V26_3),
+                "lumen:post/overlay_blur", Shaders.overlayBlurVsh(Shaders.Dialect.V26_3),
+                "lumen:post/overlay_signed_main", Shaders.overlaySignedVsh(Shaders.Dialect.V26_3, "MainSampler"),
+                "lumen:post/overlay_signed_in", Shaders.overlaySignedVsh(Shaders.Dialect.V26_3, "InSampler"));
         java.util.Set<String> shaders = new java.util.HashSet<>(), vertexUsed = new java.util.HashSet<>();
         for (var p : passes) {
             com.google.gson.JsonObject pass = p.getAsJsonObject();
@@ -257,7 +257,7 @@ class ShadersTest {
                 samplers.add(in.getAsJsonObject().get("sampler_name").getAsString() + "Sampler");
             }
             String fsh = pass.get("fragment_shader").getAsString();
-            if (!fsh.startsWith("uiengine:")) continue;
+            if (!fsh.startsWith("lumen:")) continue;
             shaders.add(fsh);
             String vsh = pass.get("vertex_shader").getAsString();
             assertTrue(vertex.containsKey(vsh), pass.toString());
@@ -266,8 +266,8 @@ class ShadersTest {
             var declared = java.util.regex.Pattern.compile("uniform sampler2D (\\w+);").matcher(vertex.get(vsh));
             while (declared.find()) assertTrue(samplers.contains(declared.group(1)), declared.group(1) + " in " + pass);
         }
-        assertEquals(java.util.Set.of("uiengine:post/overlay_take", "uiengine:post/overlay_blur", "uiengine:post/overlay_mask",
-                "uiengine:post/overlay_compose", "uiengine:post/overlay_outline"), shaders);
+        assertEquals(java.util.Set.of("lumen:post/overlay_take", "lumen:post/overlay_blur", "lumen:post/overlay_mask",
+                "lumen:post/overlay_compose", "lumen:post/overlay_outline"), shaders);
         assertEquals(vertex.keySet(), vertexUsed);
         for (Shaders.Dialect d : Shaders.Dialect.values()) {
             for (String s : new String[]{Shaders.overlayTakeFsh(d), Shaders.overlayBlurFsh(d), Shaders.overlayMaskFsh(d), Shaders.overlayComposeFsh(d),
@@ -295,7 +295,7 @@ class ShadersTest {
         com.google.gson.JsonObject held = com.google.gson.JsonParser.parseString(Shaders.overlayChain(true)).getAsJsonObject();
         com.google.gson.JsonArray passes = held.getAsJsonArray("passes");
         com.google.gson.JsonObject last = passes.get(passes.size() - 1).getAsJsonObject();
-        assertEquals("uiengine:post/overlay_outline", last.get("fragment_shader").getAsString());
+        assertEquals("lumen:post/overlay_outline", last.get("fragment_shader").getAsString());
         java.util.Set<String> blocks = last.remove("uniforms").getAsJsonObject().keySet();
         assertEquals(plain, held);
         String fsh = Shaders.overlayOutlineFsh(Shaders.Dialect.V1_21_11);
@@ -337,20 +337,20 @@ class ShadersTest {
             if (vsh.equals("minecraft:core/screenquad")) continue;
             for (Shaders.Dialect d : java.util.List.of(Shaders.Dialect.V1_21_11, Shaders.Dialect.V26_1, Shaders.Dialect.V26_2)) {
                 String src = switch (vsh) {
-                    case "uiengine:post/overlay_relay" -> Shaders.overlayRelayVsh(d);
-                    case "uiengine:post/overlay_take" -> Shaders.overlayTakeVsh(d);
-                    case "uiengine:post/overlay_blur" -> Shaders.overlayBlurVsh(d);
-                    case "uiengine:post/overlay_signed_main" -> Shaders.overlaySignedVsh(d, "MainSampler");
-                    case "uiengine:post/overlay_signed_in" -> Shaders.overlaySignedVsh(d, "InSampler");
+                    case "lumen:post/overlay_relay" -> Shaders.overlayRelayVsh(d);
+                    case "lumen:post/overlay_take" -> Shaders.overlayTakeVsh(d);
+                    case "lumen:post/overlay_blur" -> Shaders.overlayBlurVsh(d);
+                    case "lumen:post/overlay_signed_main" -> Shaders.overlaySignedVsh(d, "MainSampler");
+                    case "lumen:post/overlay_signed_in" -> Shaders.overlaySignedVsh(d, "InSampler");
                     default -> throw new AssertionError("no vertex shader " + vsh);
                 };
                 var declared = java.util.regex.Pattern.compile("uniform sampler2D (\\w+);").matcher(src);
                 while (declared.find()) assertTrue(samplers.contains(declared.group(1)), declared.group(1) + " in " + pass);
             }
         }
-        assertEquals(java.util.List.of("minecraft:post/transparency", "uiengine:post/overlay_relay", "uiengine:post/overlay_take",
-                "uiengine:post/overlay_blur", "uiengine:post/overlay_blur", "uiengine:post/overlay_blur", "uiengine:post/overlay_blur",
-                "uiengine:post/overlay_blur", "uiengine:post/overlay_mask", "minecraft:post/blit", "uiengine:post/overlay_compose"), order);
+        assertEquals(java.util.List.of("minecraft:post/transparency", "lumen:post/overlay_relay", "lumen:post/overlay_take",
+                "lumen:post/overlay_blur", "lumen:post/overlay_blur", "lumen:post/overlay_blur", "lumen:post/overlay_blur",
+                "lumen:post/overlay_blur", "lumen:post/overlay_mask", "minecraft:post/blit", "lumen:post/overlay_compose"), order);
         assertEquals("final", passes.get(0).getAsJsonObject().get("output").getAsString());
         assertEquals("minecraft:main", passes.get(passes.size() - 1).getAsJsonObject().get("output").getAsString());
         for (Shaders.Dialect d : java.util.List.of(Shaders.Dialect.V1_21_11, Shaders.Dialect.V26_1, Shaders.Dialect.V26_2)) {
@@ -375,7 +375,7 @@ class ShadersTest {
         known.add("minecraft:main");
         com.google.gson.JsonArray passes = chain.getAsJsonArray("passes");
         assertEquals(9, passes.size());
-        String[] ours = {"uiengine:post/pointer_find", "uiengine:post/pointer_grow", "uiengine:post/pointer_fill"};
+        String[] ours = {"lumen:post/pointer_find", "lumen:post/pointer_grow", "lumen:post/pointer_fill"};
         for (int i = 0; i < passes.size(); i++) {
             com.google.gson.JsonObject pass = passes.get(i).getAsJsonObject();
             assertTrue(known.contains(pass.get("output").getAsString()), pass.toString());
