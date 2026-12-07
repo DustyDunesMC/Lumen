@@ -1,5 +1,6 @@
 plugins {
     id("lumen.java-conventions")
+    application
 }
 
 dependencies {
@@ -7,4 +8,14 @@ dependencies {
     implementation(project(":lumen-scripts"))
     implementation(libs.minestom)
     runtimeOnly(libs.logback)
+}
+
+application {
+    mainClass = "net.dustydunes.lumen.examples.DemoServer"
+    applicationDefaultJvmArgs = listOf("-Dminestom.new-socket-write-lock=true", "-Djava.awt.headless=true")
+}
+
+tasks.named<JavaExec>("run") {
+    workingDir = layout.projectDirectory.dir("run").asFile
+    doFirst { workingDir.mkdirs() }
 }
