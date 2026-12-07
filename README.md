@@ -16,28 +16,8 @@ the pack and can serve it over HTTP itself.
 
 ## Modifications
 
-Lumen is a modified version of MC GUI 0.9.0 by resourcepack.ai, ported to Minestom. It is not MC GUI. resourcepack.ai
-did not make, approve or support it.
-
-The port started on 2026-12-07. Changes so far:
-
-- The project is renamed to Lumen, with the base package `net.dustydunes.lumen`.
-- The build is a Gradle multi-module build (`core`, `minestom`, `scripts`, `examples`) on Java 25 and Minestom
-  `2026.10.07-26.2`.
-- Upstream's contributor agreement, JitPack setup, CI, release workflows and bench machine tooling are removed.
-
-Planned changes, phase by phase (see [`PORTING.md`](PORTING.md)):
-
-- A Java API on a `Lumen` instance replaces the plugin's commands, `config.yml` and `screens.yml`.
-- Walls, fullscreen views and overlays are rewritten on Minestom. The no-pack fallback goes (the armor-stand camera,
-  the server-placed pointer and dithered vanilla colors), so views and walls need the pack.
-- Removed: HUD hiding by packet interception, Spigot and Paper reflection, Folia threading, Geyser detection,
-  PlaceholderAPI, `data-console`, telemetry, the update check and every command.
-- Pages load from a folder, the classpath or memory. Placeholders come from a resolver API. Page events are Minestom
-  events.
-- The resource pack is available as bytes and a SHA-1, and the built-in pack server is on by default. Uploads to
-  resourcepack.ai's pack host and merging with other plugins' packs are removed.
-- The script engine is a normal dependency. Its download from resourcepack.ai's CDN is removed.
+Lumen is a modified version of MC GUI 0.9.0 by resourcepack.ai, ported to Minestom starting on 2026-12-07. It is
+not MC GUI. resourcepack.ai did not make, approve or support it.
 
 ## License
 
