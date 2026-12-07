@@ -1,6 +1,6 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.html.css.Selector;
+import net.dustydunes.lumen.html.css.Selector;
 import org.jsoup.nodes.Element;
 
 import java.awt.geom.Rectangle2D;

@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html.css;
+package net.dustydunes.lumen.html.css;
 
 import java.net.URI;
 import java.util.ArrayList;

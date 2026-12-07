@@ -1,7 +1,7 @@
-package ai.resourcepack.ui.html.paint;
+package net.dustydunes.lumen.html.paint;
 
-import ai.resourcepack.ui.html.layout.Box;
-import ai.resourcepack.ui.html.style.Len;
+import net.dustydunes.lumen.html.layout.Box;
+import net.dustydunes.lumen.html.style.Len;
 
 import java.awt.Graphics2D;
 import java.awt.Shape;

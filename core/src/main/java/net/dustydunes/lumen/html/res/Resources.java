@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html.res;
+package net.dustydunes.lumen.html.res;
 
 /** Where a page's images come from. Loading happens before rendering: this only looks them up. */
 public interface Resources {

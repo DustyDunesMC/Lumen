@@ -1,7 +1,7 @@
-package ai.resourcepack.ui.framework.pack;
+package net.dustydunes.lumen.pack;
 
-import ai.resourcepack.ui.framework.render.Palette;
-import ai.resourcepack.ui.framework.render.SymbolHash;
+import net.dustydunes.lumen.encoding.Palette;
+import net.dustydunes.lumen.encoding.SymbolHash;
 
 import java.util.ArrayList;
 import java.util.List;

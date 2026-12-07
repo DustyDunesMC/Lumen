@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.framework.api;
+package net.dustydunes.lumen.cpu;
 
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.ForkJoinWorkerThread;
@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * threads than cores, and then the game's thread waits for a core like everybody else, which shows as a late tick.
  *
  * <p>Submit work to {@link #pool()}. Work may wait for work it submits itself (a render job waiting for its bands,
- * {@link Canvas#draw} waiting for its encoders): a pool thread that waits runs queued work in the meantime, or, if
+ * {@link net.dustydunes.lumen.canvas.Canvas#draw} waiting for its encoders): a pool thread that waits runs queued work in the meantime, or, if
  * there is none for it to run, hands its place to a spare thread, so the number of threads running stays at the
  * budget and a wait can never use the pool up. Work that waits for something outside the pool (the network, a lock
  * held by the game's thread) must not run here.

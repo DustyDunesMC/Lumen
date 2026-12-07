@@ -1,9 +1,9 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.html.css.Declaration;
-import ai.resourcepack.ui.html.css.Stylesheet;
-import ai.resourcepack.ui.html.paint.Painter;
-import ai.resourcepack.ui.html.style.Style;
+import net.dustydunes.lumen.html.css.Declaration;
+import net.dustydunes.lumen.html.css.Stylesheet;
+import net.dustydunes.lumen.html.paint.Painter;
+import net.dustydunes.lumen.html.style.Style;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
@@ -225,7 +225,7 @@ public final class Personal {
         Rectangle2D c = p.changed(), pt = p.paint();
         double margin = Math.max(0, Math.max(Math.max(c.getMinX() - pt.getMinX(), pt.getMaxX() - c.getMaxX()),
                 Math.max(c.getMinY() - pt.getMinY(), pt.getMaxY() - c.getMaxY())));
-        double blur = 2 * (ai.resourcepack.ui.html.paint.Painter.blurReach(before.styles().values(), s) + 3) / s;
+        double blur = 2 * (net.dustydunes.lumen.html.paint.Painter.blurReach(before.styles().values(), s) + 3) / s;
         for (Style st : before.styles().values()) if (st != null) blur = Math.max(blur, Repaint.blurReach(st, s));
         double r = margin + blur + SLACK;
         return new Rectangle2D.Double(at.x / s - r, at.y / s + before.scrollY() - r, at.width / s + 2 * r, at.height / s + 2 * r);

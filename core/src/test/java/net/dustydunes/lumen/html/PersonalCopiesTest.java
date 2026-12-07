@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
 import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;

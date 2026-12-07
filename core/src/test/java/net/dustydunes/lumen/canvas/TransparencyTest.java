@@ -1,6 +1,6 @@
-package ai.resourcepack.ui.framework.api;
+package net.dustydunes.lumen.canvas;
 
-import ai.resourcepack.ui.framework.render.Palette;
+import net.dustydunes.lumen.encoding.Palette;
 import org.junit.jupiter.api.Test;
 
 import java.awt.image.BufferedImage;
@@ -124,8 +124,8 @@ class TransparencyTest {
         assertEquals(PALETTE.markerId[3], sig[129]);
         assertEquals(10, symbolOf(sig[2]));
         assertEquals(6, symbolOf(sig[3]));
-        assertEquals(ai.resourcepack.ui.framework.pack.Shaders.SIGNATURE_TILE, symbolOf(sig[130]));
-        assertEquals(ai.resourcepack.ui.framework.pack.Shaders.SIGNATURE_TILE, symbolOf(sig[131]));
+        assertEquals(net.dustydunes.lumen.pack.Shaders.SIGNATURE_TILE, symbolOf(sig[130]));
+        assertEquals(net.dustydunes.lumen.pack.Shaders.SIGNATURE_TILE, symbolOf(sig[131]));
         int[] want = {tint >> 16 & 255, tint >> 8 & 255, tint & 255, tint >>> 24};
         int[] at = {4, 5, 132, 133};
         for (int k = 0; k < 4; k++) assertEquals(Math.round(want[k] * (Palette.SYMBOLS - 1) / 255f), symbolOf(sig[at[k]]), "tint channel " + k);

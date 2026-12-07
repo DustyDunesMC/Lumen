@@ -1,7 +1,7 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.html.css.Selector;
-import ai.resourcepack.ui.html.paint.Painter;
+import net.dustydunes.lumen.html.css.Selector;
+import net.dustydunes.lumen.html.paint.Painter;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.AfterEach;

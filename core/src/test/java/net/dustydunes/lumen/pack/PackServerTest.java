@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.framework.pack;
+package net.dustydunes.lumen.pack;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

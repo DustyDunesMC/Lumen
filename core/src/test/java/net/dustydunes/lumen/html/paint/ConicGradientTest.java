@@ -1,6 +1,6 @@
-package ai.resourcepack.ui.html.paint;
+package net.dustydunes.lumen.html.paint;
 
-import ai.resourcepack.ui.html.style.Style;
+import net.dustydunes.lumen.html.style.Style;
 import org.junit.jupiter.api.Test;
 
 import java.awt.PaintContext;

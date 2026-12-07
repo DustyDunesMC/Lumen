@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
 /** A render given up before it finished: its {@link RenderBudget} ran out. Nothing it drew is to be used. */
 public final class RenderAbandoned extends RuntimeException {

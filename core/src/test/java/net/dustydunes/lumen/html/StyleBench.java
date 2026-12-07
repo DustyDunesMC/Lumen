@@ -1,8 +1,8 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.html.css.Selector;
-import ai.resourcepack.ui.html.style.Style;
-import ai.resourcepack.ui.html.style.Styler;
+import net.dustydunes.lumen.html.css.Selector;
+import net.dustydunes.lumen.html.style.Style;
+import net.dustydunes.lumen.html.style.Styler;
 import org.jsoup.nodes.Element;
 
 import javax.imageio.ImageIO;

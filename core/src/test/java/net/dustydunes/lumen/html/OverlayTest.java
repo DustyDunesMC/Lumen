@@ -1,9 +1,9 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.framework.api.Canvas;
-import ai.resourcepack.ui.framework.render.Palette;
-import ai.resourcepack.ui.html.css.Selector;
-import ai.resourcepack.ui.html.style.Motion;
+import net.dustydunes.lumen.canvas.Canvas;
+import net.dustydunes.lumen.encoding.Palette;
+import net.dustydunes.lumen.html.css.Selector;
+import net.dustydunes.lumen.html.style.Motion;
 import org.junit.jupiter.api.Test;
 
 import java.awt.image.BufferedImage;

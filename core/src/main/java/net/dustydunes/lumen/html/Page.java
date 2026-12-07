@@ -1,15 +1,15 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.html.css.CssParser;
-import ai.resourcepack.ui.html.css.Declaration;
-import ai.resourcepack.ui.html.css.FontFace;
-import ai.resourcepack.ui.html.css.Stylesheet;
-import ai.resourcepack.ui.html.res.AnimatedPicture;
-import ai.resourcepack.ui.html.res.Picture;
-import ai.resourcepack.ui.html.res.Pictures;
-import ai.resourcepack.ui.html.res.Resources;
-import ai.resourcepack.ui.html.text.Fonts;
-import ai.resourcepack.ui.html.text.TextShaper;
+import net.dustydunes.lumen.html.css.CssParser;
+import net.dustydunes.lumen.html.css.Declaration;
+import net.dustydunes.lumen.html.css.FontFace;
+import net.dustydunes.lumen.html.css.Stylesheet;
+import net.dustydunes.lumen.html.res.AnimatedPicture;
+import net.dustydunes.lumen.html.res.Picture;
+import net.dustydunes.lumen.html.res.Pictures;
+import net.dustydunes.lumen.html.res.Resources;
+import net.dustydunes.lumen.html.text.Fonts;
+import net.dustydunes.lumen.html.text.TextShaper;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -313,7 +313,7 @@ public final class Page implements Resources {
     public static final Stylesheet UA = new Stylesheet();
 
     static {
-        CssParser.parse(ai.resourcepack.ui.html.style.Styler.UA_CSS, null, u -> null, UA);
+        CssParser.parse(net.dustydunes.lumen.html.style.Styler.UA_CSS, null, u -> null, UA);
     }
 
     public final Path file;
@@ -875,7 +875,7 @@ public final class Page implements Resources {
             String c = content.trim();
             boolean blur = c.matches("(?i).*\\bblur\\b.*");
             c = c.replaceAll("(?i)\\bblur\\b", "").trim();
-            Integer argb = c.isEmpty() || c.equalsIgnoreCase("none") ? null : ai.resourcepack.ui.html.css.Values.color(c, 0xFF000000);
+            Integer argb = c.isEmpty() || c.equalsIgnoreCase("none") ? null : net.dustydunes.lumen.html.css.Values.color(c, 0xFF000000);
             o = new Overlay(true, argb == null ? 0 : argb, blur);
         }
         overlay = o;

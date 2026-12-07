@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html.res;
+package net.dustydunes.lumen.html.res;
 
 import java.awt.Graphics2D;
 

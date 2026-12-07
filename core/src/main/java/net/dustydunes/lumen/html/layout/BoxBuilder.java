@@ -1,10 +1,10 @@
-package ai.resourcepack.ui.html.layout;
+package net.dustydunes.lumen.html.layout;
 
-import ai.resourcepack.ui.html.css.CssParser;
-import ai.resourcepack.ui.html.css.Values;
-import ai.resourcepack.ui.html.res.Resources;
-import ai.resourcepack.ui.html.style.Style;
-import ai.resourcepack.ui.html.style.Styler;
+import net.dustydunes.lumen.html.css.CssParser;
+import net.dustydunes.lumen.html.css.Values;
+import net.dustydunes.lumen.html.res.Resources;
+import net.dustydunes.lumen.html.style.Style;
+import net.dustydunes.lumen.html.style.Styler;
 import org.jsoup.nodes.Attribute;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;

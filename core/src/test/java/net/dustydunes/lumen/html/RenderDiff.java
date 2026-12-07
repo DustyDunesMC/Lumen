@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;

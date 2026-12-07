@@ -1,7 +1,7 @@
-package ai.resourcepack.ui.html.style;
+package net.dustydunes.lumen.html.style;
 
-import ai.resourcepack.ui.html.css.CssParser;
-import ai.resourcepack.ui.html.css.Values;
+import net.dustydunes.lumen.html.css.CssParser;
+import net.dustydunes.lumen.html.css.Values;
 
 import java.util.ArrayList;
 import java.util.HashMap;

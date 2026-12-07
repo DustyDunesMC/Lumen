@@ -1,6 +1,6 @@
-package ai.resourcepack.ui.framework.api;
+package net.dustydunes.lumen.canvas;
 
-import ai.resourcepack.ui.framework.render.Palette;
+import net.dustydunes.lumen.encoding.Palette;
 import org.junit.jupiter.api.Test;
 
 import java.util.IdentityHashMap;

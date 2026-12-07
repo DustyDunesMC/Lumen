@@ -1,7 +1,7 @@
-package ai.resourcepack.ui.html.layout;
+package net.dustydunes.lumen.html.layout;
 
-import ai.resourcepack.ui.html.style.Style;
-import ai.resourcepack.ui.html.text.Fonts;
+import net.dustydunes.lumen.html.style.Style;
+import net.dustydunes.lumen.html.text.Fonts;
 
 import java.awt.Font;
 import java.util.ArrayList;

@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html.css;
+package net.dustydunes.lumen.html.css;
 
 import org.jsoup.nodes.Attribute;
 import org.jsoup.nodes.Element;

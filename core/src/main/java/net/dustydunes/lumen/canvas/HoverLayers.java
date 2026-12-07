@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.framework.api;
+package net.dustydunes.lumen.canvas;
 
 import java.util.function.BooleanSupplier;
 
@@ -10,7 +10,7 @@ import java.util.function.BooleanSupplier;
  * a second one, if given), the layer shows in place of the view's own picture under it.
  *
  * <p>A view has them only for a player with the resource pack whose client places the pointer, and only with
- * {@code views.hover-layers} above 0 ({@link View#layers()}). Each layer takes one hidden map for every 128 × 126 part
+ * {@code views.hover-layers} above 0 ({@code View.layers()}). Each layer takes one hidden map for every 128 × 126 part
  * of the canvas where its pixels are opaque ({@link #mapsFor}). A map a layer holds costs the client a draw call every
  * frame, shown or not (about 9 µs on a desktop GPU); a free one costs nothing, as it has no frame on the client.
  *
@@ -22,7 +22,7 @@ import java.util.function.BooleanSupplier;
  */
 public interface HoverLayers {
     /** Priorities run from 0 to one less than this. */
-    int PRIORITIES = ai.resourcepack.ui.framework.render.Palette.LAYER_PRIORITIES;
+    int PRIORITIES = net.dustydunes.lumen.encoding.Palette.LAYER_PRIORITIES;
 
     /** A layer worked out by {@link #prepare}: its maps' pictures, for any view of the size it was worked out for. */
     interface Layer {

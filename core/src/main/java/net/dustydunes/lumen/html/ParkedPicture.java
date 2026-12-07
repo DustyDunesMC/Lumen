@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
@@ -18,7 +18,7 @@ import java.util.Map;
  * paint over, exactly as they were.
  *
  * <p>Only a premultiplied picture backed by exactly its own width × height ints (a {@link
- * ai.resourcepack.ui.html.paint.PixelPool#picture}, or a scroll cache's view) is parked: {@link #parks}.
+ * net.dustydunes.lumen.html.paint.PixelPool#picture}, or a scroll cache's view) is parked: {@link #parks}.
  */
 public final class ParkedPicture {
     /** Pixels a block is wide and high. */

@@ -1,6 +1,6 @@
-package ai.resourcepack.ui.html.paint;
+package net.dustydunes.lumen.html.paint;
 
-import ai.resourcepack.ui.html.RenderBudget;
+import net.dustydunes.lumen.html.RenderBudget;
 
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;

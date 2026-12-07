@@ -1,7 +1,7 @@
-package ai.resourcepack.ui.html.layout;
+package net.dustydunes.lumen.html.layout;
 
-import ai.resourcepack.ui.html.res.Picture;
-import ai.resourcepack.ui.html.style.Style;
+import net.dustydunes.lumen.html.res.Picture;
+import net.dustydunes.lumen.html.style.Style;
 import java.awt.Font;
 import org.jsoup.nodes.Element;
 

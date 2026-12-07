@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

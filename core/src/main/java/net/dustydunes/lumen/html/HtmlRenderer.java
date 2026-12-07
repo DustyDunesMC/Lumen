@@ -1,15 +1,15 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.html.css.Selector;
-import ai.resourcepack.ui.html.layout.Box;
-import ai.resourcepack.ui.html.layout.BoxBuilder;
-import ai.resourcepack.ui.html.layout.Layout;
-import ai.resourcepack.ui.html.paint.Painter;
-import ai.resourcepack.ui.html.paint.PixelPool;
-import ai.resourcepack.ui.html.style.Motion;
-import ai.resourcepack.ui.html.style.Style;
-import ai.resourcepack.ui.html.style.Styler;
-import ai.resourcepack.ui.framework.api.Cpu;
+import net.dustydunes.lumen.html.css.Selector;
+import net.dustydunes.lumen.html.layout.Box;
+import net.dustydunes.lumen.html.layout.BoxBuilder;
+import net.dustydunes.lumen.html.layout.Layout;
+import net.dustydunes.lumen.html.paint.Painter;
+import net.dustydunes.lumen.html.paint.PixelPool;
+import net.dustydunes.lumen.html.style.Motion;
+import net.dustydunes.lumen.html.style.Style;
+import net.dustydunes.lumen.html.style.Styler;
+import net.dustydunes.lumen.cpu.Cpu;
 import org.jsoup.nodes.Element;
 
 import java.awt.Graphics2D;

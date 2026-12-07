@@ -1,8 +1,8 @@
-package ai.resourcepack.ui.html.style;
+package net.dustydunes.lumen.html.style;
 
-import ai.resourcepack.ui.html.HtmlRenderer;
-import ai.resourcepack.ui.html.Page;
-import ai.resourcepack.ui.html.css.Selector;
+import net.dustydunes.lumen.html.HtmlRenderer;
+import net.dustydunes.lumen.html.Page;
+import net.dustydunes.lumen.html.css.Selector;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;

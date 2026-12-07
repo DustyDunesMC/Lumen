@@ -1,6 +1,6 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.html.css.Selector;
+import net.dustydunes.lumen.html.css.Selector;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -231,7 +231,7 @@ public final class Torture {
             for (var e : Thread.getAllStackTraces().entrySet()) {
                 if (!e.getKey().getName().startsWith("MCGUI-cpu-")) continue;
                 StackTraceElement[] st = e.getValue();
-                if (java.util.Arrays.stream(st).noneMatch(f -> f.getClassName().startsWith("ai.resourcepack"))) continue;
+                if (java.util.Arrays.stream(st).noneMatch(f -> f.getClassName().startsWith("net.dustydunes.lumen"))) continue;
                 b.append(" | band @ ").append(frames(st));
                 break;
             }

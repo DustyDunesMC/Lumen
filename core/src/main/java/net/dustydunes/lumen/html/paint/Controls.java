@@ -1,9 +1,9 @@
-package ai.resourcepack.ui.html.paint;
+package net.dustydunes.lumen.html.paint;
 
-import ai.resourcepack.ui.html.layout.Box;
-import ai.resourcepack.ui.html.style.Style;
-import ai.resourcepack.ui.html.text.Fonts;
-import ai.resourcepack.ui.html.text.TextShaper;
+import net.dustydunes.lumen.html.layout.Box;
+import net.dustydunes.lumen.html.style.Style;
+import net.dustydunes.lumen.html.text.Fonts;
+import net.dustydunes.lumen.html.text.TextShaper;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -56,7 +56,7 @@ final class Controls {
                 g.fill(new RoundRectangle2D.Double(x, y, w * t, h, h, h));
             }
             case "color" -> {
-                Integer c = ai.resourcepack.ui.html.css.Values.color(b.controlText, 0xFF000000);
+                Integer c = net.dustydunes.lumen.html.css.Values.color(b.controlText, 0xFF000000);
                 g.setColor(new Color(c == null ? 0xFF000000 : c, true));
                 g.fill(new java.awt.geom.Rectangle2D.Double(x + 2, y + 2, Math.max(0, w - 4), Math.max(0, h - 4)));
             }

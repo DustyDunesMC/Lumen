@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html.layout;
+package net.dustydunes.lumen.html.layout;
 
 import org.junit.jupiter.api.Test;
 

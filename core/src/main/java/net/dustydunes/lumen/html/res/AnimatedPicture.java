@@ -1,6 +1,6 @@
-package ai.resourcepack.ui.html.res;
+package net.dustydunes.lumen.html.res;
 
-import ai.resourcepack.ui.html.style.Motion;
+import net.dustydunes.lumen.html.style.Motion;
 import org.w3c.dom.Node;
 
 import javax.imageio.IIOException;

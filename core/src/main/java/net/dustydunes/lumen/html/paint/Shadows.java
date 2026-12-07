@@ -1,10 +1,10 @@
-package ai.resourcepack.ui.html.paint;
+package net.dustydunes.lumen.html.paint;
 
-import ai.resourcepack.ui.html.RenderBudget;
-import ai.resourcepack.ui.html.css.Values;
-import ai.resourcepack.ui.html.style.Len;
-import ai.resourcepack.ui.html.style.Style;
-import ai.resourcepack.ui.html.text.TextShaper;
+import net.dustydunes.lumen.html.RenderBudget;
+import net.dustydunes.lumen.html.css.Values;
+import net.dustydunes.lumen.html.style.Len;
+import net.dustydunes.lumen.html.style.Style;
+import net.dustydunes.lumen.html.text.TextShaper;
 
 import java.awt.AlphaComposite;
 import java.awt.Color;

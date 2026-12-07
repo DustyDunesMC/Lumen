@@ -1,8 +1,8 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.html.css.Selector;
-import ai.resourcepack.ui.framework.api.Canvas;
-import ai.resourcepack.ui.framework.render.Palette;
+import net.dustydunes.lumen.html.css.Selector;
+import net.dustydunes.lumen.canvas.Canvas;
+import net.dustydunes.lumen.encoding.Palette;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 
@@ -45,7 +45,7 @@ public final class AllocBench {
                 int done = 0;
                 long made0 = 0;
                 for (int i = -4; i < runs; i++) {
-                    if (i == 0) made0 = ai.resourcepack.ui.html.paint.PixelPool.madeBytes();
+                    if (i == 0) made0 = net.dustydunes.lumen.html.paint.PixelPool.madeBytes();
                     long[] m = switch (op) {
                         case "full" -> seat.full(prep, i);
                         case "hover" -> seat.hover(prep, i);
@@ -70,7 +70,7 @@ public final class AllocBench {
                     mean += t[i] / 1048576.0 / done;
                 }
                 System.out.printf("%-10s %-6s %5d %10.2f %10.2f %10.2f %10.2f   (pool: made %.2f MB per op, %.0f MB kept)%n", name, op, done, med(r, done), med(d, done), med(t, done), mean,
-                        (ai.resourcepack.ui.html.paint.PixelPool.madeBytes() - made0) / 1048576.0 / done, ai.resourcepack.ui.html.paint.PixelPool.keptBytes() / 1048576.0);
+                        (net.dustydunes.lumen.html.paint.PixelPool.madeBytes() - made0) / 1048576.0 / done, net.dustydunes.lumen.html.paint.PixelPool.keptBytes() / 1048576.0);
             }
         }
         System.exit(0);

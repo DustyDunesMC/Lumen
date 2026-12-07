@@ -1,8 +1,8 @@
-package ai.resourcepack.ui.html.style;
+package net.dustydunes.lumen.html.style;
 
-import ai.resourcepack.ui.html.css.Stylesheet;
-import ai.resourcepack.ui.html.css.Values;
-import ai.resourcepack.ui.html.res.AnimatedPicture;
+import net.dustydunes.lumen.html.css.Stylesheet;
+import net.dustydunes.lumen.html.css.Values;
+import net.dustydunes.lumen.html.res.AnimatedPicture;
 import org.jsoup.nodes.Element;
 
 import java.util.ArrayList;

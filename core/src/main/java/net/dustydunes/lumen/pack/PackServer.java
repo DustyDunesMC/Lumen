@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.framework.pack;
+package net.dustydunes.lumen.pack;
 
 import java.io.BufferedInputStream;
 import java.io.IOException;

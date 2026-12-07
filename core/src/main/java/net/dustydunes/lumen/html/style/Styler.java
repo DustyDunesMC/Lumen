@@ -1,14 +1,14 @@
-package ai.resourcepack.ui.html.style;
+package net.dustydunes.lumen.html.style;
 
-import ai.resourcepack.ui.html.RenderBudget;
-import ai.resourcepack.ui.html.css.CssParser;
-import ai.resourcepack.ui.html.css.Declaration;
-import ai.resourcepack.ui.html.css.Matcher;
-import ai.resourcepack.ui.html.css.Selector;
-import ai.resourcepack.ui.html.css.Shorthands;
-import ai.resourcepack.ui.html.css.Stylesheet;
-import ai.resourcepack.ui.html.res.AnimatedPicture;
-import ai.resourcepack.ui.html.res.Resources;
+import net.dustydunes.lumen.html.RenderBudget;
+import net.dustydunes.lumen.html.css.CssParser;
+import net.dustydunes.lumen.html.css.Declaration;
+import net.dustydunes.lumen.html.css.Matcher;
+import net.dustydunes.lumen.html.css.Selector;
+import net.dustydunes.lumen.html.css.Shorthands;
+import net.dustydunes.lumen.html.css.Stylesheet;
+import net.dustydunes.lumen.html.res.AnimatedPicture;
+import net.dustydunes.lumen.html.res.Resources;
 
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;

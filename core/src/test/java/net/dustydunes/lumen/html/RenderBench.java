@@ -1,8 +1,8 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.html.css.Selector;
-import ai.resourcepack.ui.framework.api.Canvas;
-import ai.resourcepack.ui.framework.render.Palette;
+import net.dustydunes.lumen.html.css.Selector;
+import net.dustydunes.lumen.canvas.Canvas;
+import net.dustydunes.lumen.encoding.Palette;
 import org.jsoup.nodes.Element;
 
 import java.awt.geom.Rectangle2D;

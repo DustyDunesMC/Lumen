@@ -1,6 +1,6 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.html.css.Selector;
+import net.dustydunes.lumen.html.css.Selector;
 
 import javax.imageio.ImageIO;
 import java.nio.file.Files;

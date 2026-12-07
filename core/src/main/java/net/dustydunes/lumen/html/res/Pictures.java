@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html.res;
+package net.dustydunes.lumen.html.res;
 
 import com.github.weisj.jsvg.SVGDocument;
 import com.github.weisj.jsvg.parser.LoaderContext;

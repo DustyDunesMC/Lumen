@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.framework.render;
+package net.dustydunes.lumen.encoding;
 
 /**
  * The mark of a page made on mcgui.dev: a four-byte tag spelled in one-level Cb nudges on flat 2×2 blocks of the

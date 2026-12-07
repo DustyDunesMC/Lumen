@@ -1,7 +1,7 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.html.paint.Painter;
-import ai.resourcepack.ui.html.paint.PixelPool;
+import net.dustydunes.lumen.html.paint.Painter;
+import net.dustydunes.lumen.html.paint.PixelPool;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 

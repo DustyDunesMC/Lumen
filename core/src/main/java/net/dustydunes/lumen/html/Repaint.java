@@ -1,12 +1,12 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.html.css.Selector;
-import ai.resourcepack.ui.html.css.Values;
-import ai.resourcepack.ui.html.paint.Painter;
-import ai.resourcepack.ui.html.paint.PixelPool;
-import ai.resourcepack.ui.html.style.Len;
-import ai.resourcepack.ui.html.style.Motion;
-import ai.resourcepack.ui.html.style.Style;
+import net.dustydunes.lumen.html.css.Selector;
+import net.dustydunes.lumen.html.css.Values;
+import net.dustydunes.lumen.html.paint.Painter;
+import net.dustydunes.lumen.html.paint.PixelPool;
+import net.dustydunes.lumen.html.style.Len;
+import net.dustydunes.lumen.html.style.Motion;
+import net.dustydunes.lumen.html.style.Style;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 
@@ -151,7 +151,7 @@ public final class Repaint {
 
     /**
      * The elements of [moved] whose change only moves them in the painting order ({@link
-     * ai.resourcepack.ui.html.css.Stylesheet#orderOnly}): a repaint takes in only where they overlap what they are now
+     * net.dustydunes.lumen.html.css.Stylesheet#orderOnly}): a repaint takes in only where they overlap what they are now
      * painted over or under ({@link #swapped}), not all of them.
      */
     private static Set<Element> orderOnly(Page page, Set<Element> moved) {
@@ -716,7 +716,7 @@ public final class Repaint {
     }
 
     /** What a shadow list's reach depends on: its text and what its lengths are relative to. */
-    private record Reach(String value, ai.resourcepack.ui.html.style.Len.Context context) {}
+    private record Reach(String value, net.dustydunes.lumen.html.style.Len.Context context) {}
 
     /** Shadow reaches already worked out: every hover asks again for every box near it. */
     private static final java.util.concurrent.ConcurrentHashMap<Reach, Double> REACHES = new java.util.concurrent.ConcurrentHashMap<>();

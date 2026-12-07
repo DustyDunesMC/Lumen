@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadMXBean;

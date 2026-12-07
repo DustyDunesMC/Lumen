@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html.layout;
+package net.dustydunes.lumen.html.layout;
 
 import java.util.ArrayList;
 import java.util.List;

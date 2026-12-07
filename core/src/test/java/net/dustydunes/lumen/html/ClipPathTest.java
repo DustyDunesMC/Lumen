@@ -1,7 +1,7 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.html.css.Selector;
-import ai.resourcepack.ui.html.style.Motion;
+import net.dustydunes.lumen.html.css.Selector;
+import net.dustydunes.lumen.html.style.Motion;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
 

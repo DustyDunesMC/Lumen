@@ -1,7 +1,8 @@
-package ai.resourcepack.ui.framework.api;
+package net.dustydunes.lumen.canvas;
 
-import ai.resourcepack.ui.framework.render.BuilderMark;
-import ai.resourcepack.ui.framework.render.Palette;
+import net.dustydunes.lumen.cpu.Cpu;
+import net.dustydunes.lumen.encoding.BuilderMark;
+import net.dustydunes.lumen.encoding.Palette;
 
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
@@ -34,7 +35,7 @@ import java.util.stream.IntStream;
  * can tell that a viewer already has them and point their frames at the maps they are in instead of
  * sending them again.
  *
- * <p>Make one with {@link UIFramework#canvas(int, int)}. One canvas may be shown on any number of
+ * <p>Make one with {@code Lumen.canvas(int, int)}. One canvas may be shown on any number of
  * screens and views at once.
  */
 public final class Canvas {
@@ -225,7 +226,7 @@ public final class Canvas {
     }
 
     /**
-     * Whether later drawings carry mcgui.dev's faint mark ({@link ai.resourcepack.ui.framework.render.BuilderMark}):
+     * Whether later drawings carry mcgui.dev's faint mark ({@link net.dustydunes.lumen.encoding.BuilderMark}):
      * on for a page made there, while the server leaves {@code builder-mark} on.
      */
     public void builderMark(boolean on) {

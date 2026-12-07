@@ -1,9 +1,9 @@
-package ai.resourcepack.ui.html.css;
+package net.dustydunes.lumen.html.css;
 
-import ai.resourcepack.ui.html.Page;
-import ai.resourcepack.ui.html.RenderBudget;
-import ai.resourcepack.ui.html.style.Style;
-import ai.resourcepack.ui.html.style.Styler;
+import net.dustydunes.lumen.html.Page;
+import net.dustydunes.lumen.html.RenderBudget;
+import net.dustydunes.lumen.html.style.Style;
+import net.dustydunes.lumen.html.style.Styler;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;

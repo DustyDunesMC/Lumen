@@ -1,6 +1,6 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.html.paint.Painter;
+import net.dustydunes.lumen.html.paint.Painter;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 
@@ -59,7 +59,7 @@ public final class SharedRepaints {
 
         /**
          * The repaint, waiting for it if somebody else is drawing it, up to [timeoutMs] (0: {@link #WAIT_MS}); null if it
-         * is not partial, was not drawn, or took longer (then draw it yourself). On a {@link ai.resourcepack.ui.framework.api.Cpu}
+         * is not partial, was not drawn, or took longer (then draw it yourself). On a {@link net.dustydunes.lumen.cpu.Cpu}
          * pool thread the pool runs another thread in this one's place meanwhile (CompletableFuture waits through
          * {@link java.util.concurrent.ForkJoinPool#managedBlock}).
          */

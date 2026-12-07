@@ -1,14 +1,14 @@
-package ai.resourcepack.ui.html.paint;
+package net.dustydunes.lumen.html.paint;
 
-import ai.resourcepack.ui.html.Page;
-import ai.resourcepack.ui.html.RenderBudget;
-import ai.resourcepack.ui.html.css.Values;
-import ai.resourcepack.ui.html.layout.Box;
-import ai.resourcepack.ui.html.res.Resources;
-import ai.resourcepack.ui.html.style.Len;
-import ai.resourcepack.ui.html.style.Style;
-import ai.resourcepack.ui.html.text.Fonts;
-import ai.resourcepack.ui.html.text.TextShaper;
+import net.dustydunes.lumen.html.Page;
+import net.dustydunes.lumen.html.RenderBudget;
+import net.dustydunes.lumen.html.css.Values;
+import net.dustydunes.lumen.html.layout.Box;
+import net.dustydunes.lumen.html.res.Resources;
+import net.dustydunes.lumen.html.style.Len;
+import net.dustydunes.lumen.html.style.Style;
+import net.dustydunes.lumen.html.text.Fonts;
+import net.dustydunes.lumen.html.text.TextShaper;
 import org.jsoup.nodes.Element;
 
 import java.awt.AlphaComposite;

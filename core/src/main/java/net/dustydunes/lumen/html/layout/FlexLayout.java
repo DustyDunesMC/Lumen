@@ -1,7 +1,7 @@
-package ai.resourcepack.ui.html.layout;
+package net.dustydunes.lumen.html.layout;
 
-import ai.resourcepack.ui.html.style.Len;
-import ai.resourcepack.ui.html.style.Style;
+import net.dustydunes.lumen.html.style.Len;
+import net.dustydunes.lumen.html.style.Style;
 
 import java.util.ArrayList;
 import java.util.Comparator;

@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
 import java.util.Arrays;
 import java.util.concurrent.locks.LockSupport;

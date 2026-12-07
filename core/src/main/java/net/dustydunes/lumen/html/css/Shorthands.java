@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html.css;
+package net.dustydunes.lumen.html.css;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -135,8 +135,8 @@ public final class Shorthands {
             }
             case "outline" -> {} // never drawn: a static page has no focus ring
             case "columns" -> {}
-            case "animation" -> ai.resourcepack.ui.html.style.Motion.expandAnimation(v, out);
-            case "transition" -> ai.resourcepack.ui.html.style.Motion.expandTransition(v, out);
+            case "animation" -> net.dustydunes.lumen.html.style.Motion.expandAnimation(v, out);
+            case "transition" -> net.dustydunes.lumen.html.style.Motion.expandTransition(v, out);
             case "-webkit-text-fill-color" -> out.accept("-webkit-text-fill-color", v);
             default -> out.accept(prop, v);
         }

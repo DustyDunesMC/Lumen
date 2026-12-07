@@ -1,9 +1,9 @@
-package ai.resourcepack.ui.html.style;
+package net.dustydunes.lumen.html.style;
 
-import ai.resourcepack.ui.html.RenderBudget;
-import ai.resourcepack.ui.html.css.CssParser;
-import ai.resourcepack.ui.html.css.Selector;
-import ai.resourcepack.ui.html.css.Stylesheet;
+import net.dustydunes.lumen.html.RenderBudget;
+import net.dustydunes.lumen.html.css.CssParser;
+import net.dustydunes.lumen.html.css.Selector;
+import net.dustydunes.lumen.html.css.Stylesheet;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;

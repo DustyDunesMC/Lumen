@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.html.paint;
+package net.dustydunes.lumen.html.paint;
 
 import java.awt.image.BufferedImage;
 import java.awt.image.ColorModel;

@@ -1,6 +1,6 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.html;
 
-import ai.resourcepack.ui.html.paint.PixelPool;
+import net.dustydunes.lumen.html.paint.PixelPool;
 
 import java.awt.image.BufferedImage;
 
