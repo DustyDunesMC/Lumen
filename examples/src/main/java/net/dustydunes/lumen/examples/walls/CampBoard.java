@@ -28,10 +28,11 @@ import java.util.WeakHashMap;
  * pinned (click it to add one), one opens the journal fullscreen, one the satchel as an overlay and one the server list,
  * which every player shares.
  *
- * <p>The board itself is one canvas everybody sees, with no note lifted. A player whose crosshair is on a note sees a
- * canvas of their own instead: a {@link Canvas#copy() copy} of the board with only that note drawn lifted over it. The
- * copy shares every map the note does not touch, so a hover sends that player the few maps under the note and nobody
- * else anything, and looking away points their frames back at the board's maps, which their client still has.
+ * <p>The board itself is one canvas everybody sees, with no note lifted, and beside it one canvas for each note lifted:
+ * a {@link Canvas#copy() copy} of the board with only that note drawn lifted over it, sharing every map the note does
+ * not touch. They are drawn up front and again only when the board changes. A player whose crosshair is on a note is
+ * shown that note's canvas, so a hover draws nothing, nobody else sees it, and a note lifted before costs nothing at
+ * all: their client still holds its maps, and the wall's frames are pointed back at them.
  *
  * <p>Each player keeps their own journal and satchel for as long as they are online. Opened again, a menu shows the same
  * canvas, whose maps their client still holds, so Lumen sends none of it again and the menu opens at once, where it was
@@ -54,7 +55,7 @@ public final class CampBoard implements WallContent {
 
     private final List<Rectangle> notes = List.of(new Rectangle(16, 118, 112, 196), new Rectangle(140, 118, 112, 196), new Rectangle(264, 118, 112, 196), new Rectangle(388, 118, 112, 196));
 
-    private final Map<Player, Canvas> lifting = new WeakHashMap<>();
+    private final List<Canvas> lifting;
 
     private final Map<Player, Integer> lifted = new WeakHashMap<>();
 
@@ -70,11 +71,14 @@ public final class CampBoard implements WallContent {
         this.servers = servers;
         this.board.dither(false);
         this.board.draw(this.render(-1), 0, 0);
+        this.lifting = this.notes.stream().map(note -> this.board.copy()).toList();
+        this.lift();
     }
 
     @Override
     public Canvas canvas(Player viewer) {
-        return this.lifted.containsKey(viewer) ? this.lifting.get(viewer) : this.board;
+        Integer note = this.lifted.get(viewer);
+        return note == null ? this.board : this.lifting.get(note);
     }
 
     @Override
@@ -93,7 +97,7 @@ public final class CampBoard implements WallContent {
             case 0 -> {
                 this.notices++;
                 this.board.draw(this.render(-1), 0, 0);
-                for (Player lifter : List.copyOf(this.lifted.keySet())) this.lift(lifter);
+                this.lift();
             }
             case 1 -> this.open(viewer, this.journals.computeIfAbsent(viewer, player -> new JournalView(this.lumen.canvas(16, 9))), ViewOptions.DEFAULT);
             case 2 -> this.open(viewer, this.satchels.computeIfAbsent(viewer, player -> new SatchelMenu(this.lumen.canvas(16, 9))), new ViewOptions(0, true, true));
@@ -117,31 +121,22 @@ public final class CampBoard implements WallContent {
     }
 
     private void hover(Player viewer, int note) {
-        Integer before = this.lifted.get(viewer);
-        if (before == null ? note < 0 : before == note) return;
-
-        if (note < 0) {
-            this.lifted.remove(viewer);
-            return;
-        }
-
-        this.lifted.put(viewer, note);
-        this.lift(viewer);
+        if (note < 0) this.lifted.remove(viewer);
+        else this.lifted.put(viewer, note);
     }
 
     /**
-     * Shows [viewer] the board with their note lifted: their copy is the board with only the area round that note drawn
-     * over it, so the rest stays shared.
+     * Draws each note's canvas: the board with only the area round that note drawn lifted over it, so the rest stays
+     * the board's.
      */
-    private void lift(Player viewer) {
-        int note = this.lifted.get(viewer);
-        Rectangle at = this.notes.get(note);
-        Rectangle around = new Rectangle(at.x - 16, at.y - 20, at.width + 36, at.height + 40).intersection(new Rectangle(0, 0, this.board.width(), this.board.height()));
-        BufferedImage whole = this.render(note);
-        BufferedImage patch = whole.getSubimage(around.x, around.y, around.width, around.height);
-
-        Canvas own = this.lifting.computeIfAbsent(viewer, player -> this.board.copy());
-        own.show(this.board, patch, around.x, around.y);
+    private void lift() {
+        Rectangle whole = new Rectangle(0, 0, this.board.width(), this.board.height());
+        for (int note = 0; note < this.notes.size(); note++) {
+            Rectangle at = this.notes.get(note);
+            Rectangle around = new Rectangle(at.x - 16, at.y - 20, at.width + 36, at.height + 40).intersection(whole);
+            BufferedImage patch = this.render(note).getSubimage(around.x, around.y, around.width, around.height);
+            this.lifting.get(note).show(this.board, patch, around.x, around.y);
+        }
     }
 
     private BufferedImage render(int lifted) {
