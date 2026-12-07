@@ -1,0 +1,30 @@
+package net.dustydunes.lumen.view;
+
+/**
+ * How a view looks. It always fills the player's window: the pack's shader stretches it to the window whatever its shape
+ * and the player's FOV.
+ *
+ * @param pointerSize the pointer's height in canvas pixels; 0 picks one from the canvas height.
+ * @param blur        an overlay only: blur the world round the panel, as the game blurs it behind a menu, at the
+ *                    player's own menu blur setting.
+ * @param overlay     the canvas is a panel over the world (see {@code Canvas.transparency}): only the maps its panel
+ *                    covers are sent and drawn, the player's view stays exactly where it was, and the world round the
+ *                    panel is the picture of it their client took as the view opened, kept still (and frozen) until it
+ *                    closes, under the canvas's tint, while the pointer follows the mouse at frame rate.
+ */
+public record ViewOptions(int pointerSize, boolean blur, boolean overlay) {
+
+    public static final ViewOptions DEFAULT = new ViewOptions(0, false, false);
+
+    public ViewOptions {
+        pointerSize = Math.max(0, pointerSize);
+    }
+
+    public ViewOptions blur(boolean blur) {
+        return new ViewOptions(this.pointerSize, blur, this.overlay);
+    }
+
+    public ViewOptions overlay(boolean overlay) {
+        return new ViewOptions(this.pointerSize, this.blur, overlay);
+    }
+}

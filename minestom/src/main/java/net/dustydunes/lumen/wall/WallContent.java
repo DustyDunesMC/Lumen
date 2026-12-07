@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
  * What a wall shows, and what happens when somebody looks at it, clicks it or scrolls it. Pixel coordinates are canvas
  * pixels from the top-left.
  *
- * <p>Lumen calls these one at a time for all of its walls, holding its own lock: from its tick task, at the start of
+ * <p>Lumen calls these one at a time for all of its walls, holding its own lock: from its tick task, at the end of
  * each server tick, or from the tick thread of the player who clicked or scrolled. A content may change its canvas from
  * here, but must not wait for another entity's acquirable, which another thread may hold while it waits for Lumen.
  * Every call is guarded: one that throws is logged and costs no other wall or player its turn.

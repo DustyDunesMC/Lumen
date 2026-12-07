@@ -7,6 +7,7 @@ import net.minestom.server.entity.Player;
 import net.minestom.server.network.packet.server.CachedPacket;
 import net.minestom.server.network.packet.server.SendablePacket;
 import net.minestom.server.network.packet.server.ServerPacket;
+import net.minestom.server.network.packet.server.play.BundlePacket;
 import net.minestom.server.network.packet.server.play.MapDataPacket;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,6 +42,8 @@ public final class MinestomWire implements Wire {
     private final Map<byte[], Map<Cached, CachedPacket>> shared = Collections.synchronizedMap(new WeakHashMap<>());
 
     private final long window;
+
+    private final ThreadLocal<Player> bundling = new ThreadLocal<>();
 
     private volatile Runnable room = () -> {};
 
@@ -109,12 +112,56 @@ public final class MinestomWire implements Wire {
     }
 
     /**
-     * Writes [packets] to [player] in order, through the same lock as the sender's writes: the frames of walls.
+     * Writes [packets] to [player] in order, through the same lock as the sender's writes: the frames of walls. Inside
+     * {@link #bundled} for the same player they join that bundle, whatever [together] says.
      */
     public void send(Player player, List<? extends SendablePacket> packets, boolean together) {
         if (packets.isEmpty()) return;
 
-        this.outbox(player).write(together ? FramePackets.bundled(packets) : packets, 0);
+        boolean nested = this.bundling.get() == player;
+        this.outbox(player).write(together && !nested ? FramePackets.bundled(packets) : packets, 0);
+    }
+
+    /**
+     * Runs [work] with everything it sends [player] in one bundle, which the client applies whole between two frames:
+     * Minestom's own packets from a game mode, an attribute, an ability or a teleport changed in [work] as much as Lumen's.
+     * A view changes several of those at once to hold a player, and their client works out the width of its view from
+     * them: applied a frame apart, the view zoomed in and out as it opened. Holds the player's write lock meanwhile, so
+     * the sender's bundles cannot start inside this one; [work] must not wait for the sender.
+     */
+    public void bundled(Player player, Runnable work) {
+        if (this.bundling.get() == player) {
+            work.run();
+            return;
+        }
+
+        PlayerOutbox outbox = this.outbox(player);
+        synchronized (outbox.lock()) {
+            this.bundling.set(player);
+            player.sendPacket(new BundlePacket());
+            try {
+                work.run();
+            } finally {
+                player.sendPacket(new BundlePacket());
+                this.bundling.remove();
+            }
+        }
+    }
+
+    /**
+     * Runs [then] once [player]'s client has handled everything Lumen wrote to it so far, on their tick thread as their
+     * pong arrives. Never, if they leave or the pong goes missing: whoever waits gives up in time of their own.
+     */
+    public void afterCaughtUp(Player player, Runnable then) {
+        this.outbox(player).afterCaughtUp(then);
+    }
+
+    /**
+     * Whether [player]'s pongs are not reaching Lumen, so waiting for one is waiting for nothing.
+     */
+    public boolean pongsLost(Player player) {
+        PlayerOutbox outbox = this.outboxes.get(player.getUuid());
+        return outbox != null && outbox.getPlayer() == player && outbox.pongsLost();
     }
 
     /**

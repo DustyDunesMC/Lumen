@@ -1,6 +1,8 @@
 package net.dustydunes.lumen.maps;
 
 import lombok.Getter;
+import net.dustydunes.lumen.pack.Shaders;
+import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.Player;
@@ -183,6 +185,79 @@ public final class MapWall {
      */
     public double radius() {
         return Math.hypot(this.cols, this.rows) / 2;
+    }
+
+    /**
+     * The centre of the picture, on its surface.
+     */
+    public Vec centre() {
+        return new Vec(this.centreX, this.centreY, this.centreZ);
+    }
+
+    /**
+     * Right, as seen by somebody facing the wall: {rightX, rightZ}.
+     */
+    public int[] right() {
+        return new int[]{this.rightX, this.rightZ};
+    }
+
+    /**
+     * Where a seated player's camera goes for this wall: centred, just far enough back that the picture fills a [fov]°
+     * vertical field of view on a 16:9 window, with the coordinate along [facing] snapped to the nearest flagged position
+     * ({@link #snap}), looking straight at the picture.
+     */
+    public Pos cameraLocation(double fov) {
+        Direction normal = this.facing.toDirection();
+        int sign = normal.normalX() + normal.normalZ();
+        double along = normal.normalX() != 0 ? this.centreX : this.centreZ;
+        double snapped = snap(along + sign * viewDistance(this.cols, this.rows, fov));
+        float yaw = yawFacing(-normal.normalX(), -normal.normalZ());
+
+        return normal.normalX() != 0 ? new Pos(snapped, this.centreY, this.centreZ, yaw, 0) : new Pos(this.centreX, this.centreY, snapped, yaw, 0);
+    }
+
+    /**
+     * Whether every frame's block is inside the instance's height and in a loaded chunk.
+     */
+    public boolean placeable() {
+        Instance at = this.instance;
+        if (at == null) return false;
+
+        int minY = at.getCachedDimensionType().minY();
+        int maxY = minY + at.getCachedDimensionType().height();
+        for (int r = 0; r < this.rows; r++) {
+            for (int c = 0; c < this.cols; c++) {
+                int[] block = this.tileBlock(c, r);
+                if (block[1] < minY || block[1] >= maxY || !at.isChunkLoaded(block[0] >> 4, block[2] >> 4)) return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * [v] snapped to k/16 + 3/128 of a block: it moves at most 1/32 of a block, and a player's own eye is essentially
+     * never exactly there. The pack's shaders read that fraction back from the camera's position to know the player is
+     * seated, which nothing else puts a camera at.
+     */
+    public static double snap(double v) {
+        return Math.round((v - Shaders.FLAG_PHASE) / Shaders.FLAG_STEP) * Shaders.FLAG_STEP + Shaders.FLAG_PHASE;
+    }
+
+    /**
+     * The distance at which a cols × rows picture exactly fills a [fov]° vertical view on a 16:9 window, with 1% to
+     * spare for the snap, so the picture never overflows the window.
+     */
+    public static double viewDistance(int cols, int rows, double fov) {
+        double halfV = Math.toRadians(fov / 2);
+        double halfH = Math.atan(Math.tan(halfV) * 16 / 9);
+        return Math.max(rows / 2.0 / Math.tan(halfV), cols / 2.0 / Math.tan(halfH)) * 1.01;
+    }
+
+    /**
+     * The game's yaw for looking along (dx, dz): 0 south, 90 west, 180 north, -90 east.
+     */
+    public static float yawFacing(int dx, int dz) {
+        return (float) Math.toDegrees(Math.atan2(-dx, dz));
     }
 
     /**

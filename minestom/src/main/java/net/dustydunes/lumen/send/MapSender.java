@@ -665,7 +665,11 @@ public final class MapSender implements AutoCloseable {
         return true;
     }
 
-    /** Writes [v]'s patches from this pass to [player] together, with one flush. */
+    /**
+     * Writes [v]'s patches from this pass to [player] in one bundle, with one flush. The client applies a bundle whole
+     * between two frames; without one it applied the patches as they were decoded, and a change across several maps (a
+     * count drawn over two of them) showed half done for a frame.
+     */
     private void flush(UUID player, Viewer v) {
         if (v == null || v.pending.isEmpty()) return;
         List<Wire.MapPatch> pending = List.copyOf(v.pending);
@@ -677,7 +681,7 @@ public final class MapSender implements AutoCloseable {
         v.batchCharged = 0;
         List<Object> packets = made(player, v, pending, patches, cost);
         charge(v, pending, packets, charged);
-        write(player, v, packets, patches, cost, false);
+        write(player, v, packets, patches, cost, true);
     }
 
     /** What [raw] map bytes are likely to take on [v]'s wire: what is taken from their budget before they are made. */

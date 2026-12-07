@@ -7,6 +7,7 @@ dependencies {
     implementation(project(":lumen-minestom"))
     implementation(project(":lumen-scripts"))
     implementation(libs.minestom)
+    implementation(libs.slf4j.api)
     runtimeOnly(libs.logback)
 }
 

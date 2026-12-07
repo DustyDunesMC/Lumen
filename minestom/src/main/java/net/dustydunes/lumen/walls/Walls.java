@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
 /**
@@ -37,8 +38,8 @@ import java.util.function.Predicate;
  * and loses them, the pixel each player's crosshair is on (so a page can show hover states), clicks and the scroll
  * wheel.
  *
- * <p>Everything here runs under Lumen's lock, from Lumen's tick task (at the start of each server tick, while no
- * instance is ticking, so players' positions and blocks can be read) or from a player's tick thread as their input
+ * <p>Everything here runs under Lumen's lock, from Lumen's tick task (at the end of each server tick, once every
+ * instance has ticked and while none is, so players' positions and blocks can be read, as this tick's packets left them) or from a player's tick thread as their input
  * arrives. One lock for all of it is upstream's answer to Folia, which ran players on several threads too: Lumen's own
  * work per tick is small, so the threads seldom wait on each other.
  *
@@ -72,6 +73,10 @@ public final class Walls {
 
     private final Predicate<Player> receives;
 
+    private final Predicate<Player> seated;
+
+    private final BiPredicate<Player, MapWall> hidden;
+
     private final MapPool pool;
 
     private final List<PlacedWall> walls = new ArrayList<>();
@@ -91,8 +96,11 @@ public final class Walls {
     /**
      * @param firstMapId the first map id walls take, counting up.
      * @param receives   whether a player may be sent walls at all: they have the pack, and the host lets them see them.
+     * @param seated     whether a player sits at a view, and so aims at no wall.
+     * @param hidden     whether a player's open view hides a wall, which then takes its frames off their client.
      */
-    public Walls(ReentrantLock lock, MinestomWire wire, MapSender sender, int firstMapId, double viewDistance, double reach, Predicate<Player> receives) {
+    public Walls(ReentrantLock lock, MinestomWire wire, MapSender sender, int firstMapId, double viewDistance, double reach, Predicate<Player> receives,
+                 Predicate<Player> seated, BiPredicate<Player, MapWall> hidden) {
         this.lock = lock;
         this.wire = wire;
         this.sender = sender;
@@ -101,6 +109,8 @@ public final class Walls {
         this.viewDistance = viewDistance;
         this.reach = reach;
         this.receives = receives;
+        this.seated = seated;
+        this.hidden = hidden;
     }
 
     /**
@@ -155,8 +165,9 @@ public final class Walls {
     }
 
     /**
-     * One tick: who is in range of each wall, whose frames come and go, where each player's crosshair is, and what each
-     * viewer is sent, added to [out]. Lumen's tick task, under the lock.
+     * One tick: who is in range of each wall, where each player's crosshair is, whose frames come and go, and what each
+     * viewer is sent, added to [out]. Lumen's tick task, under the lock. Crosshairs come before what is sent: a content
+     * that shows a player another canvas when they look at it (a hover) is sent it this tick, not the next.
      */
     public void tick(Collection<Player> online, List<MapSender.Assignment> out) {
         this.tick++;
@@ -165,21 +176,21 @@ public final class Walls {
             for (PlacedWall wall : this.walls) if (this.inRange(player, wall.map())) wall.viewers.add(player);
         }
 
+        boolean aiming = !this.walls.isEmpty() || !this.looks.isEmpty();
+        if (aiming) for (Player player : online) this.look(player);
+
         for (PlacedWall wall : List.copyOf(this.walls)) {
             this.dropFrames(wall);
             this.countViewers(wall);
             if (!wall.removed()) this.assign(wall, out);
         }
-
-        if (this.walls.isEmpty() && this.looks.isEmpty()) return;
-        for (Player player : online) this.look(player);
     }
 
     private void dropFrames(PlacedWall wall) {
         List<Player> shown = wall.map().shown();
         for (int i = shown.size() - 1; i >= 0; i--) {
             Player player = shown.get(i);
-            if (player.isOnline() && this.inRange(player, wall.map())) continue;
+            if (player.isOnline() && this.inRange(player, wall.map()) && !this.hidden.test(player, wall.map())) continue;
 
             ServerPacket gone = wall.map().disappearFor(player);
             if (gone != null && player.isOnline()) this.wire.send(player, List.of(gone), false);
@@ -226,7 +237,7 @@ public final class Walls {
             kept++;
             out.add(assignment);
 
-            if (!wall.map().shownTo(viewer) && this.sender.delivered(assignment)) this.showFrames(wall, viewer);
+            if (!wall.map().shownTo(viewer) && !this.hidden.test(viewer, wall.map()) && this.sender.delivered(assignment)) this.showFrames(wall, viewer);
         }
 
         while (last.size() > kept) last.removeLast();
@@ -270,7 +281,7 @@ public final class Walls {
     }
 
     private void look(Player player) {
-        Look now = this.nearAny(player) ? this.aim(player) : null;
+        Look now = !this.seated.test(player) && this.nearAny(player) ? this.aim(player) : null;
         Look before = now == null ? this.looks.remove(player.getUuid()) : this.looks.put(player.getUuid(), now);
 
         if (before != null && (now == null || before.wall() != now.wall())) this.call("on a look away", () -> before.wall().content().lookAway(player));
