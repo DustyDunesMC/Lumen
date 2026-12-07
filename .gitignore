@@ -1,6 +1,12 @@
-build/
 .gradle/
+build/
+.kotlin/
+
 .idea/
 *.iml
+out/
+
 run/
-__pycache__/
+
+.DS_Store
+Thumbs.db
