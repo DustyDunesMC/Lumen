@@ -1408,14 +1408,12 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
     0.91× of layers off. Frame rate: about 10 µs a held layer map.
     Rigs: `rigs/r4/InstantHover5/ih5_pc.py`, `HoverTimeline` (headless,
     `-Dpages= -Dblocks= -Dper=`); raw results in `rigs/r4/InstantHover5/`.
-- **The mouse skips the tick.** `Pipeline.watch` reads a seated player's
-  rotation packets on the netty thread as they arrive, and the pointer's move
-  is written straight back (`Pipeline.sendNow`); the server's own position
-  updates for the pointer are dropped for that player, or one worked out a
-  moment earlier would pull it back. So the pointer is spawned for them already
-  in place (`Views.reveal`). The client sends its rotation once per client tick
-  (20 a second, whatever the server's tick rate): raising the server's TPS
-  would not make it send more often.
+- **The mouse waits for the player's tick on Minestom** (Lumen: `views/Views.turned`, `listeners/ViewInputListener`).
+  Upstream read a seated player's rotation on the netty thread as each packet arrived and wrote the pointer's move
+  straight back. Minestom queues a player's play packets for their tick, so Lumen reads rotations, clicks, the end of
+  each client tick, the teleport's confirmation and the drop key from `PlayerPacketEvent` there. The client-placed
+  pointer is drawn by the client every frame, so this delays only what the server works out from it (hover, a click's
+  place) by up to a tick. Only a 26.3 client can say whether that is felt.
 - **Pictures skip the tick too** (Lumen: `send/MapSender`, `send/MinestomWire`). `MapSender` runs on its own thread
   (`Lumen-send`). It wakes when a canvas publishes a drawing, when who sees what changes, or when a client answers
   for bytes; every 8 ms only while a picture is still part sent (out of budget, or the client behind), and
@@ -1671,19 +1669,31 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
   `pre-pe-encoder-grimac` handler (seen with bots only, never with a real client), Grim's bug, harmless to us. The
   probe agent (`pc/agent`) must not touch a game class before `Minecraft.getInstance()` exists: initialising a registry
   class from its thread first crashed the client at startup ("Not bootstrapped"), which was the "crash on retry".
-- **The mannequin camera** (1.21.9+) has a player's eye height. An armour stand
-  (the fallback) makes the client glide its eye height for most of a second,
-  off the flagged position the whole time.
-- **The server resends the held item after every cancelled entity click**, which is
-  every right-click while seated, and scrolling then pops its name over the
-  view. `Pipeline.conceal` rewrites inventory packets to empty for a seated
-  player; the server keeps the real items.
-- **Permissions are one node per subcommand** (`mcgui.<sub>`, plus
-  `.others` when the command names another player), checked in
-  `FrameworkCommand` through `permissionFor`. `mcgui.admin` is a parent
-  in `plugin.yml` that grants them all and is never checked itself. A new
-  subcommand needs its node in `plugin.yml`, under the parent too, and in
-  `SUBCOMMANDS` so the check and tab completion see it.
+- **Views on Minestom** (Lumen: `views/`). What changed from upstream, and why:
+  - **Client-placed pointer only.** The armour-stand and mannequin cameras and the server-placed pointer went with the
+    no-pack fallback. A player who cannot be held still (`Seats.clientEye` or `overlayEye` finds no spot: a one-block
+    shaft, buried) gets no view at all, and `Lumen.openView` throws with a message for them.
+  - **The held state is real.** Upstream told a held client one thing and kept the server's state apart through its
+    netty filter. Lumen is the server, so `PlayerHold` sets the player flying at a speed of nothing, with the
+    attribute modifiers under `lumen:seated`, and puts their own game mode, abilities, invisibility, weather, hotbar
+    slot and viewable rule back on close. The movement speed is held at `2 / 1.1 - 1` of the walking speed, so the
+    client's view is the same width held and free, as upstream's filter made it.
+  - **A view opens between ticks** when its picture is out: the sender's progress hook takes the player's acquirable
+    with `trySync` and only then tries Lumen's lock, so it never waits for a tick and never holds the lock while it
+    waits for a player. Lumen's tick task, which runs while no instance ticks, changes players directly.
+  - **Pings are Lumen's own** (`MinestomWire.afterCaughtUp`, on the same pings as the sender's back-pressure). A client
+    whose pings go unanswered for a second counts as losing them, and an overlay then stops waiting for one, as
+    upstream did.
+  - **What is hidden from a seated player** goes through their viewer rule (`Player.updateViewerRule`), and the seated
+    player is hidden from everybody through their viewable rule; a host's own rules for that player are replaced while
+    the view is open.
+  - **Not ported, and why:** keeping the hotbar's items off a seated player's client (upstream's `conceal`: Paper sent
+    the held item again after every cancelled click, and Minestom does not); dropping particles for a kept overlay's
+    player (1.21.11 drew them after the kept world; 26.3 draws everything before the chain); setting a seated player
+    back after a crash (Minestom keeps nothing of a player across restarts). A 26.3 client should show whether the
+    first is needed after all.
+  - **Teleports** are `EntityTeleportEvent`: one more than 2 blocks from where the player is held closes the view, and a
+    move nothing announced is caught by `keepStill`, as upstream did for Folia.
 
 ## The framework: testing
 
