@@ -1,6 +1,6 @@
-package ai.resourcepack.ui.framework.pack;
+package net.dustydunes.lumen.pack;
 
-import ai.resourcepack.ui.framework.render.Palette;
+import net.dustydunes.lumen.encoding.Palette;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -186,14 +186,17 @@ class ShadersTest {
 
     /** Both halves of position_tex_color are in the pack for every dialect, so Dialog Engine's pair never meets half of ours. */
     @Test
-    void positionTexColorShipsBothHalves(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
-        byte[] zip = ResourcePack.build(PALETTE, java.nio.file.Files.createDirectories(dir.resolve("sounds")), java.util.logging.Logger.getLogger("test"));
-        java.util.Map<String, byte[]> files = ForeignShaders.unzip(zip);
+    void positionTexColorShipsBothHalves() throws Exception {
+        byte[] zip = new PackBuilder(PALETTE).build().bytes();
+        java.util.Set<String> files = new java.util.HashSet<>();
+        try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
+            for (java.util.zip.ZipEntry entry; (entry = in.getNextEntry()) != null; ) files.add(entry.getName());
+        }
         for (Shaders.Dialect d : Shaders.Dialect.values()) {
-            String prefix = ResourcePack.overlayOf(d) + "/";
+            String prefix = PackBuilder.overlayOf(d) + "/";
             for (String half : java.util.List.of("vsh", "fsh")) {
                 String path = prefix + "assets/minecraft/shaders/core/position_tex_color." + half;
-                assertTrue(files.containsKey(path), d + " lacks " + path + " in " + files.keySet());
+                assertTrue(files.contains(path), d + " lacks " + path + " in " + files);
             }
         }
     }
