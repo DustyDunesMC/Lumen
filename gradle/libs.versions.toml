@@ -9,6 +9,7 @@ jsoup = "1.23.2"
 jsvg = "2.2.0"
 rhino = "1.9.1"
 jetbrains-annotations = "26.0.2"
+gson = "2.14.0"
 
 [libraries]
 minestom = { module = "net.minestom:minestom", version.ref = "minestom" }
@@ -24,4 +25,5 @@ logback = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 jsvg = { module = "com.github.weisj:jsvg", version.ref = "jsvg" }
 rhino = { module = "org.mozilla:rhino", version.ref = "rhino" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "jetbrains-annotations" }
