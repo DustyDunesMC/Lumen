@@ -14,20 +14,6 @@ mouse, clicks and keys.
 Lumen needs Minestom `2026.10.07-26.2` (Minecraft 26.2) and Java 25. Players need Lumen's resource pack. Lumen builds
 the pack and can serve it over HTTP itself.
 
-## Status
-
-The port from MC GUI's Bukkit plugin to a Minestom library is in progress. [`PORTING.md`](PORTING.md) lists every
-upstream file and what happens to it, and each phase updates it. API documentation comes once the API exists.
-
-| Module | What |
-|---|---|
-| `core/` | The HTML and CSS renderer, the canvas and its map color encodings, the shaders and the pack builder. No Minestom dependency |
-| `minestom/` | Walls, views, input, sessions, page features, events and the `Lumen` API |
-| `scripts/` | The optional JavaScript canvas engine (Rhino and Babel) |
-| `examples/` | A runnable Minestom demo server and the example pages |
-
-Build with `./gradlew build`.
-
 ## Modifications
 
 Lumen is a modified version of MC GUI 0.9.0 by resourcepack.ai, ported to Minestom. It is not MC GUI. resourcepack.ai
