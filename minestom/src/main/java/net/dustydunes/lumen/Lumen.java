@@ -32,6 +32,7 @@ import net.minestom.server.event.EventNode;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.timer.Task;
+import net.minestom.server.timer.ExecutionType;
 import net.minestom.server.timer.TaskSchedule;
 import org.jetbrains.annotations.Nullable;
 
@@ -116,7 +117,7 @@ public final class Lumen implements AutoCloseable {
         this.parent.addChild(this.node);
 
         this.sender.start();
-        this.tick = MinecraftServer.getSchedulerManager().buildTask(this::tick).repeat(TaskSchedule.tick(1)).schedule();
+        this.tick = MinecraftServer.getSchedulerManager().buildTask(this::tick).repeat(TaskSchedule.tick(1)).executionType(ExecutionType.TICK_END).schedule();
 
         String version = Lumen.class.getPackage().getImplementationVersion();
         log.info("Lumen {} started. Based on MC GUI by resourcepack.ai (https://mcgui.dev)", version == null ? "dev" : version);

@@ -38,8 +38,8 @@ import java.util.function.Predicate;
  * and loses them, the pixel each player's crosshair is on (so a page can show hover states), clicks and the scroll
  * wheel.
  *
- * <p>Everything here runs under Lumen's lock, from Lumen's tick task (at the start of each server tick, while no
- * instance is ticking, so players' positions and blocks can be read) or from a player's tick thread as their input
+ * <p>Everything here runs under Lumen's lock, from Lumen's tick task (at the end of each server tick, once every
+ * instance has ticked and while none is, so players' positions and blocks can be read, as this tick's packets left them) or from a player's tick thread as their input
  * arrives. One lock for all of it is upstream's answer to Folia, which ran players on several threads too: Lumen's own
  * work per tick is small, so the threads seldom wait on each other.
  *
@@ -165,8 +165,9 @@ public final class Walls {
     }
 
     /**
-     * One tick: who is in range of each wall, whose frames come and go, where each player's crosshair is, and what each
-     * viewer is sent, added to [out]. Lumen's tick task, under the lock.
+     * One tick: who is in range of each wall, where each player's crosshair is, whose frames come and go, and what each
+     * viewer is sent, added to [out]. Lumen's tick task, under the lock. Crosshairs come before what is sent: a content
+     * that shows a player another canvas when they look at it (a hover) is sent it this tick, not the next.
      */
     public void tick(Collection<Player> online, List<MapSender.Assignment> out) {
         this.tick++;
@@ -175,14 +176,14 @@ public final class Walls {
             for (PlacedWall wall : this.walls) if (this.inRange(player, wall.map())) wall.viewers.add(player);
         }
 
+        boolean aiming = !this.walls.isEmpty() || !this.looks.isEmpty();
+        if (aiming) for (Player player : online) this.look(player);
+
         for (PlacedWall wall : List.copyOf(this.walls)) {
             this.dropFrames(wall);
             this.countViewers(wall);
             if (!wall.removed()) this.assign(wall, out);
         }
-
-        if (this.walls.isEmpty() && this.looks.isEmpty()) return;
-        for (Player player : online) this.look(player);
     }
 
     private void dropFrames(PlacedWall wall) {

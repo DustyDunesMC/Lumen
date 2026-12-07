@@ -1505,8 +1505,9 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
   `PlayerHandAnimationEvent` (from the 26.3 client's `ClientPunchPacket` too). No entity, so nothing for the server to
   track or protect.
 - **Lumen's lock** (`Lumen`, `walls/Walls`). Minestom has no main thread: instances tick on their own threads and a
-  player's input arrives on the thread that ticks them. Lumen's tick task runs at the start of each server tick, while
-  no instance ticks, so it can read every player's position and blocks; input events take the same lock, so
+  player's input arrives on the thread that ticks them. Lumen's tick task runs at the end of each server tick, once
+  every instance has ticked and while none is, so it can read every player's position and blocks as this tick's
+  packets left them (at the start of the tick it saw them a tick late, and a wall's hover lagged by that); input events take the same lock, so
   `WallContent` calls come one at a time, as upstream's Folia support did with its one lock. A content must not wait
   for another entity's acquirable from a callback, since another thread may hold it while waiting for Lumen.
 - **Whether a block hides a wall's pixel** is read block by block with Minestom's `BlockIterator`, and any block whose
