@@ -1416,28 +1416,30 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
   in place (`Views.reveal`). The client sends its rotation once per client tick
   (20 a second, whatever the server's tick rate): raising the server's TPS
   would not make it send more often.
-- **Pictures skip the tick too.** `MapSender` runs on its own thread
-  (`MCGUI-send`). It wakes when a canvas publishes a drawing, when who sees
-  what changes, or when a write lands; every 8 ms only while a picture is
-  still part sent (out of budget, or the connection full), and otherwise it
-  sleeps. It writes each player's patches straight to their channel with one
-  flush (`Nms.writeNow`). `Connection.send` would not do: off the server
-  thread it queues the packet until the next tick. `writeNow` drops the write
-  while the player is being reconfigured (`isAcceptingMessages()` is false),
-  when a game packet would fail to encode, and the tile is sent again later.
-  Who sees which canvas is still worked out once a tick on the server thread,
-  and handed to the sender only when it changed.
-  The per-player budget (`screens.max-bytes-per-second-per-player`) is spent in
-  bytes on the wire: a patch is taken from it at its map bytes times the ratio
-  that player's patches have compressed at (`MapSender.estimate`), then settled
-  at its real compressed size where `Wire.wireBytes` knows it (`SharedCompression`
-  made it) (`MapSender.charge`). Counting map bytes held a moving arcade game of
-  scaled-up pixel art (1.9 MB of map bytes a frame, 136 KB compressed) to 8
-  frames a second. The in-flight window stays in map bytes (800 KB).
-  Pointer reports reach `ViewContent.pointer` through
-  `UIFramework.serverThread()`, the server's own task queue, which the
-  server drains while it waits for the next tick: still the server thread, but not up
-  to 50 ms late.
+- **Pictures skip the tick too** (Lumen: `send/MapSender`, `send/MinestomWire`). `MapSender` runs on its own thread
+  (`Lumen-send`). It wakes when a canvas publishes a drawing, when who sees what changes, or when a client answers
+  for bytes; every 8 ms only while a picture is still part sent (out of budget, or the client behind), and
+  otherwise it sleeps. It hands each player's patches to Minestom with `Player.sendPackets`, which queues them for
+  the connection's own writer thread from any thread. **That writer polls every 25 ms unless
+  `-Dminestom.new-socket-write-lock=true`** (`ServerProperties.FASTER_SOCKET_WRITES`, off by default in
+  `2026.12.07a-26.3`), so a picture drawn between ticks waits up to 25 ms more to leave without it; the demo server
+  sets it. Who sees which canvas is worked out once a tick in Lumen's tick task, and handed to the sender only when
+  it changed.
+  The per-player budget (`bytesPerSecondPerPlayer`) is spent in bytes on the wire: a patch is taken from it at its
+  map bytes times the ratio that player's patches have compressed at (`MapSender.estimate`), then settled at its real
+  compressed size where `Wire.wireBytes` knows it (`MapSender.charge`). On Minestom the wire never knows (Minestom
+  compresses later), so the ratio stays 1 and the budget counts map bytes; upstream's measurement that counting map
+  bytes held a moving arcade game of scaled-up pixel art (1.9 MB of map bytes a frame, 136 KB compressed) to 8
+  frames a second applies again. Not measured on Minestom yet.
+  **Back-pressure is the client's answer, not the socket's.** Minestom reports nothing once a packet is written, so
+  `PlayerOutbox` follows each batch of patches with a ping of Lumen's own (ids `0x4C55xxxx`; Minestom's own pong
+  handler does nothing) and counts the batch's map bytes as unanswered until its pong arrives
+  (`ConnectionListener`, through `PlayerPacketEvent`, on the player's tick). `Wire.full` stops a player's sending
+  while their unanswered bytes are over the window (800 KB, or a tenth of a second's budget if more). Upstream
+  counted bytes the socket had not taken; this is a round trip longer but just as bounded. A ping unanswered for 2 s
+  counts as answered, so a client whose pongs go missing still gets pictures. `Wire.write` reports done as soon as
+  Minestom has queued the packets, which is all `MapSender.delivered` needs: frames written after the maps reach the
+  client after them.
 - **One pool for all CPU-heavy work: `api/Cpu`.** `cpu-threads` (default: the cores
   minus one) is the most threads that convert, encode or draw at once, for this
   plugin and any plugin on top of it (MC GUI's render jobs and painter bands run
@@ -1468,12 +1470,10 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
   sending it; the maps left over take the rows that came in. Pointing is per
   player: the server's frames never change. The re-points and the new rows go
   in one `ClientboundBundlePacket`, which the client handles in one go between
-  two frames. A frame the server sends a client afresh (spawned, shown again,
-  resent after a cancelled click) would show its own map, so `Pipeline`'s
-  `uiengine_frames` handler rewrites its item to the map it points at for
-  that connection. The sender's own bundles never carry a new entity, which is
-  how the handler tells them apart. Pointing lives as long as the connection
-  (the client keeps its maps as long), so `MapSender.reset` keeps it.
+  two frames. A frame sent to a client afresh (shown again
+  once back in range) would show its own map, so Lumen builds it showing the map its connection points it at
+  (`MapWall.appearFor` takes `Wire.Frames.pointing`); upstream rewrote such frames in a netty handler. Pointing lives
+  as long as the connection (the client keeps its maps as long), so `MapSender.reset` keeps it.
 - **Placed walls share maps: one per distinct tile a player has in them**
   (`MapPool`, `MapSender.pooled`). The client draws every distinct map with a
   draw call of its own each frame (`RenderTypeFeatureRenderer.Group` merges
@@ -1493,27 +1493,34 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
   Views keep their own maps. Measured (Josh's PC, 1080p, 48 walls of 4×3 in
   view): one page on every wall 75 → 184 FPS, 48 different pictures 76 → 88
   (their plain areas repeat).
-- **Placed walls' frames exist on clients only, and only once pictured**
-  (`MapWall.share`, `showFrames`, `hideFrames`). As server entities they were
-  tracked out to Paper's `entity-tracking-range.misc` (96 blocks) while
-  pictures go only to players within `screens.view-distance` (48), so walls
-  beyond it showed the filled map item. Now `Framework.work` brings a wall's
-  frames to a player in range once `MapSender.delivered` says its picture is
-  out (the frames ride the same connection after the maps, so they never show
-  the item), and `Walls.tick` takes them off beyond the view-distance plus
-  `Walls.KEEP_BEYOND` (8 blocks; a player with the frames stays in range,
-  and keeps getting pictures, until then), from a player whose open view's
-  cone reaches them (`Views.hides`, `PrivateView.hides`: what entity hiding
-  did for the old frames), and when the wall goes. A client drops them itself
-  on quit, world change and respawn (`Walls.forgetFrames`: shown again once back
-  in range). A right click on one reaches the server as an entity it does not
-  know (`PlayerUseUnknownEntityEvent`, interact and interact-at, taken as one
-  click); a left click is the swing, as before. No entity, so no chunk tickets,
-  no tracker work and nothing to protect from damage or breaking.
+- **Placed walls' frames exist on clients only, and only once pictured** (Lumen: `maps/MapWall`, `walls/Walls`,
+  `maps/FramePackets`). As server entities they were tracked further out than pictures are sent, so walls beyond
+  that showed the filled map item. A wall's frames get entity ids from `Entity.generateId`, which no real entity then
+  takes, and are built as packets (`SpawnEntityPacket` and the frame's metadata from a detached `GlowItemFrameMeta`).
+  `Walls.tick` brings them to a player in range once `MapSender.delivered` says the picture is out (the frames ride
+  the same connection after the maps, so they never show the item), and takes them off beyond the view-distance plus
+  `Walls.KEEP_BEYOND` (8 blocks; a player with the frames stays in range, and keeps getting pictures, until then),
+  and when the wall goes. A client drops them itself when it joins another instance or respawns (`PlayerSpawnEvent`,
+  `Walls.dropped`: shown again once back in range). A right click on one reaches the server as a click on an entity
+  it does not know: Minestom finds no such entity and fires no event, so Lumen reads the `ClientInteractEntityPacket`
+  through `PlayerPacketEvent` first. A left click is the arm's swing, which Minestom reports as
+  `PlayerHandAnimationEvent` (from the 26.3 client's `ClientPunchPacket` too). No entity, so nothing for the server to
+  track or protect.
+- **Lumen's lock** (`Lumen`, `walls/Walls`). Minestom has no main thread: instances tick on their own threads and a
+  player's input arrives on the thread that ticks them. Lumen's tick task runs at the start of each server tick, while
+  no instance ticks, so it can read every player's position and blocks; input events take the same lock, so
+  `WallContent` calls come one at a time, as upstream's Folia support did with its one lock. A content must not wait
+  for another entity's acquirable from a callback, since another thread may hold it while waiting for Lumen.
+- **Whether a block hides a wall's pixel** is read block by block with Minestom's `BlockIterator`, and any block whose
+  `solid()` is true hides it. Upstream traced against collision shapes (`rayTraceBlocks`), so a slab or a fence in the
+  way hid the picture only where its shape was; Lumen hides it across the whole block.
+- **The map colour table** comes from Minestom's data jar (`net/minestom/data/map_colors.json`), with the game's four
+  brightness steps (180, 220, 255, 135 of 255): `maps/MapColors`. It has to be the client's to the level, since the
+  text shader decodes colours back into symbols; `MapColorsTest` holds it to upstream's own table. Minestom 26.3 is
+  protocol 777 and resource pack format 97.1, which is what upstream's 26.3 dialect targets.
 - **Content is not trusted.** Every call into a `WallContent` or
   `ViewContent` from the tick, the sender or `Views.close` is guarded and
-  logged, `LinkageError` included: a content whose plugin was disabled first
-  throws `NoClassDefFoundError`. `Views.close` puts the player back (camera,
+  logged, `LinkageError` included. `Views.close` puts the player back (camera,
   game mode, potion, inventory) before it calls the content, so a content that
   throws cannot strand them.
 - **The pointer waits for the seat teleport.** After a view appears, rotations
