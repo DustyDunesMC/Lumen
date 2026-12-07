@@ -1,80 +1,81 @@
 # Porting MC GUI 0.9.0 to Minestom
 
-Lumen starts from an unmodified copy of MC GUI 0.9.0 (commit `550c208`), a Spigot, Paper and Folia plugin. This file maps
-every upstream file to what happens to it in Lumen, and why. It is the working plan for the port: each phase updates
-the rows it touches. When the port is done it stays as the record of what was kept, changed and dropped.
+Lumen starts from an unmodified copy of MC GUI 0.9.0 (commit `550c208`), a Spigot, Paper and Folia plugin. This file
+lists every upstream file, what happens to it in Lumen, and why. Each phase of the port updates the rows it touches.
+When the port is done, the file stays as the record of what Lumen kept, changed and dropped.
 
-Verbs:
+The verbs mean:
 
-- **keep**: stays where it is, unchanged.
-- **move**: moves to another module or package with its behavior unchanged. Only package names, imports and the
-  smallest edits needed to compile without Bukkit change.
-- **rewrite**: the behavior is kept and the code is written again for Minestom.
-- **drop**: removed, with the reason.
+- **keep**: the file stays where it is, unchanged.
+- **move**: the file moves to another module or package and behaves as before. Only its package, its imports and the
+  smallest edits it needs to compile without Bukkit change.
+- **rewrite**: Lumen keeps the behavior and writes the code again for Minestom.
+- **drop**: the file goes, for the reason given.
 
-Base package `ai.resourcepack.ui` becomes `net.dustydunes.lumen`. Upstream source files carry no per-file copyright
-header; the copyright notice lives in `NOTICE.md`, which stays unchanged.
+The base package `ai.resourcepack.ui` becomes `net.dustydunes.lumen`. Upstream source files have no per-file copyright
+header. The copyright notice is in `NOTICE.md`, which stays unchanged.
 
 ## Modules
 
 | Module | Artifact | What | Depends on |
 |---|---|---|---|
-| `core/` | `lumen-core` | The HTML and CSS renderer, `Canvas`, the palette and map color encodings, the CPU pool, pointers, the shaders and the pack builder, the HTTP pack server | jsoup, JSVG. No Minestom |
-| `minestom/` | `lumen-minestom` | `Lumen` (the API), walls, views, input, the map sender, sessions, page features, events, pack delivery | `lumen-core`, Minestom (`compileOnly`: the host brings it) |
+| `core/` | `lumen-core` | The HTML and CSS renderer, `Canvas`, the palette and map color encodings, the CPU pool, pointers, the shaders, the pack builder and the HTTP pack server | jsoup, JSVG. No Minestom |
+| `minestom/` | `lumen-minestom` | `Lumen` (the API), walls, views, input, the map sender, sessions, page features, events and pack delivery | `lumen-core`, and Minestom as `compileOnly` because the host brings it |
 | `scripts/` | `lumen-scripts` | The JavaScript canvas engine (Rhino and Babel) | `lumen-core`, Rhino |
 | `examples/` | not published | A runnable Minestom demo server and the example pages | `lumen-minestom`, `lumen-scripts`, Minestom, Logback |
 
-Minestom is `net.minestom:minestom:2026.10.07-26.2` and its test kit `net.minestom:testing:2026.10.07-26.2` (Maven
-Central; checked against the downloaded POM and sources). It brings Adventure 5.2.0, so MiniMessage is pinned to
-5.2.0 to match.
+Lumen builds against `net.minestom:minestom:2026.10.07-26.2` and the test kit `net.minestom:testing:2026.10.07-26.2`
+from Maven Central. Both coordinates match the downloaded POM and sources. Minestom brings Adventure 5.2.0, so
+MiniMessage is pinned to 5.2.0 as well.
 
 ## Project files
 
 | File | Verb | Why |
 |---|---|---|
 | `LICENSE` | keep | AGPL-3.0, unchanged |
-| `NOTICE.md` | keep | Unchanged, as its term 1 requires |
-| `README.md` | rewrite | Lumen's own README: the credit near the top, a Modifications section (AGPL §5a), and in phase 7 the API docs, keeping upstream's sections on performance, client compatibility and CSS support |
-| `NOTES.md` | keep, then adapt | The record of hard-won client behavior. A preface says it is MC GUI's notes; each phase rewrites the sections whose code it ports and removes what was dropped |
-| `CONTRIBUTING.md` | rewrite | Upstream's describes its `dev` branch, its CI and its CLA. Rewritten briefly for this fork |
+| `NOTICE.md` | keep | Its term 1 requires it unchanged |
+| `README.md` | rewrite | Lumen's own README, with the credit near the top and a Modifications section (AGPL §5a). Phase 7 adds the API docs and adapts upstream's sections on performance, client compatibility and CSS support |
+| `NOTES.md` | keep, then adapt | The record of client behavior. A new opening paragraph says these are MC GUI's notes. Each phase rewrites the sections for the code it ports and removes what Lumen dropped |
+| `CONTRIBUTING.md` | rewrite | Upstream's describes its `dev` branch, its CI and its CLA. Lumen has a short one of its own |
 | `CLA.md` | drop | Upstream's contributor agreement |
 | `jitpack.yml` | drop | Upstream's JitPack publishing |
-| `build.gradle`, `settings.gradle` | rewrite | Gradle Kotlin DSL multi-module build with `build-logic` conventions and a version catalog, Java 25. The render and bench tasks move to `core/build.gradle.kts` in phase 1 |
-| `gradlew`, `gradlew.bat`, `gradle/wrapper/` | rewrite | Gradle 9.9.1, which runs on Java 25 (8.10.2 does not) |
-| `.gitignore` | rewrite | Same entries as the other Dusty Dunes repositories; `__pycache__/` went with the Python tools |
-| `.github/workflows/checks.yml`, `codeql.yml`, `perf.yml`, `regression.yml`, `cla.yml`, `dev-release.yml` | drop | Upstream's CI: its branch model, its bench machine, Paper boot tests, its CLA bot and releases to its CDN and repository. Replaced by one `ci.yml` that runs `./gradlew build` |
-| `.github/rulesets/*`, `.github/dependabot.yml` | drop | Upstream's branch rules and its `dev`-branch Dependabot |
-| `ci/box/*`, `ci/perf/*`, `ci/regression/*`, `ci/titles.sh` | drop | Upstream's bench machine deployment, perf gates against its runners, Paper boot tests and PR title check. A perf gate can come back once the benches run on `core` again |
+| `build.gradle`, `settings.gradle` | rewrite | A Gradle Kotlin DSL multi-module build on Java 25, with `build-logic` conventions and a version catalog. Phase 1 moves the render and bench tasks to `core/build.gradle.kts` |
+| `gradlew`, `gradlew.bat`, `gradle/wrapper/` | rewrite | Gradle 9.9.1. Gradle 8.10.2 does not run on Java 25 |
+| `.gitignore` | rewrite | The same entries as the other Dusty Dunes repositories. `__pycache__/` went with the Python tools |
+| `.github/workflows/checks.yml`, `codeql.yml`, `perf.yml`, `regression.yml`, `cla.yml`, `dev-release.yml` | drop | Upstream's CI for its branch model, bench machine, Paper boot tests, CLA bot and releases to its CDN and repository. One `ci.yml` that runs `./gradlew build` replaces them |
+| `.github/rulesets/*`, `.github/dependabot.yml` | drop | Upstream's branch rules, and Dependabot pointed at its `dev` branch |
+| `ci/box/*`, `ci/perf/*`, `ci/regression/*`, `ci/titles.sh` | drop | Deployment for upstream's bench machine, perf gates on its runners, Paper boot tests and a PR title check. A perf gate can come back once the benches run on `core` |
 | `bench/bench.py`, `bench/pages/bench-anim.html` | drop | The whole-server bench drives a Paper server with upstream's private Probe plugin |
-| `tools/SpigotNames.java`, `tools/spigot-names.classes` | drop | Spigot name tables, only for reflection on Spigot |
-| `tools/JfrServerThread.java` | drop | Reads JFR for upstream's "Server thread"; Minestom has no single server thread |
+| `tools/SpigotNames.java`, `tools/spigot-names.classes` | drop | They build name tables for reflection on Spigot |
+| `tools/JfrServerThread.java` | drop | It reads JFR recordings for Paper's "Server thread", and Minestom has no single server thread |
 
 ## Resources (`src/main/resources/`)
 
 | File | Verb | Why |
 |---|---|---|
-| `fonts/*.ttf`, `fonts/*-OFL.txt` | move to `core` | The renderer's bundled fonts, with their OFL licenses |
-| `pages/*` (menu, shop, quests, rules, profile, lantern, minecraft.css) | move to `examples/` | Example pages; nothing is copied into a server folder any more |
-| `config.yml` | drop | Every setting becomes a builder option with the same default (see "Settings" below) |
-| `plugin.yml` | drop | No plugin, no commands, no permissions |
-| `spigot-names/1.21.11.txt` | drop | Spigot reflection only |
+| `fonts/*.ttf`, `fonts/*-OFL.txt` | move to `core` | The renderer's bundled fonts and their OFL licenses |
+| `pages/*` (menu, shop, quests, rules, profile, lantern, minecraft.css) | move to `examples/` | Example pages. Lumen copies nothing into a server folder |
+| `config.yml` | drop | Each kept setting becomes a builder option with the same default (see "Settings" below) |
+| `plugin.yml` | drop | Lumen is not a plugin and has no commands or permissions |
+| `spigot-names/1.21.11.txt` | drop | Only used for reflection on Spigot |
 
 ## Examples (`examples/`)
 
 | Path | Verb | Why |
 |---|---|---|
-| `samples/*.html` | move to `core` test resources | What `renderSamples` renders to check the renderer by eye |
-| `classic/*` (market and the rest) | keep under `examples/` | Pages the tests and benches use, and the demo server shows |
-| `scripts/pong.html` | keep under `examples/` | A script page for the demo |
+| `samples/*.html` | move to `core` test resources | `renderSamples` renders them to check the renderer by eye |
+| `classic/*` (the market and the rest) | keep under `examples/` | The tests and benches use them, and the demo server shows them |
+| `scripts/pong.html` | keep under `examples/` | The demo's script page |
 | `vanilla/pages/*` | keep under `examples/` | Pages in the game's own look |
 | `vanilla/VanillaTextures.java` | drop | A Bukkit helper that copies textures out of a server jar |
-| `arcade/` | drop | A Bukkit plugin (thirteen games on cabinets). Porting it is a project of its own; open question below |
-| `atlas/` | drop | A Bukkit plugin (a live world map from Bukkit worlds); same |
+| `arcade/` | drop | A Bukkit plugin with thirteen games on cabinets. Porting it is a separate project (open question 4) |
+| `atlas/` | drop | A Bukkit plugin that draws a live map of Bukkit worlds (open question 4) |
 
-## The renderer (`html/`): move to `core`, unchanged
+## The renderer (`html/`)
 
-No Bukkit in any of it, and it is tested on its own. Every file moves to `net.dustydunes.lumen.html.*` with only its
-package and imports changed. The one link outside `html/` is `framework/api/Cpu`, which moves to `core` too.
+Every file moves to `core` unchanged. None of it imports Bukkit, and its tests run without a server. Each file moves to
+`net.dustydunes.lumen.html.*` with only its package and imports changed. Its one dependency outside `html/` is
+`framework/api/Cpu`, which moves to `core` too.
 
 | Package | Files |
 |---|---|
@@ -86,150 +87,154 @@ package and imports changed. The one link outside `html/` is `framework/api/Cpu`
 | `html/style` | `Len`, `Motion`, `Style`, `Styler` |
 | `html/text` | `Fonts`, `TextShaper` |
 
-`Page`'s web cache folder (`plugins/MCGUI/cache/`) becomes a path the host gives; `allow-web` and
+The host gives `Page` its web cache folder, which upstream kept in `plugins/MCGUI/cache/`. `allow-web` and
 `allow-private-hosts` stay, with the same defaults.
 
 ## The framework (`framework/`)
 
 | File | Verb | To | Why |
 |---|---|---|---|
-| `Framework.java` | rewrite | `minestom`: `Lumen` and its internals | Owns the pack, map ids and views; becomes the `Lumen` instance (no singleton), registered on an event node |
-| `FrameworkCommand.java` | drop | | Commands are dropped. `fov`, `pointer` become `Lumen.settings(player)`; `stats` becomes `Lumen.stats()`; `pack` becomes `Lumen.sendPack(player)`; `test wall`/`test view` live on in the demo server |
-| `OpenTrace.java` | rewrite | `minestom` | Kept as `Lumen.trace(player, on)`. Its netty counting handler and Paper and proxy details go; what Minestom can tell stays |
-| `Settings.java` | rewrite | `minestom`: builder options | One reading of config.yml becomes the builder's immutable options |
-| `TickMeter.java` | rewrite | `minestom` | Measured per tick task on whichever thread runs it, for `Lumen.stats()` |
-| `api/Canvas.java` | move | `core` | No Bukkit. The picture model and its encodings |
-| `api/Cpu.java` | move | `core` | The one pool for CPU-heavy work, used by the renderer |
-| `api/Pointer.java` | move | `core` | Pointer glyphs; the pack builder needs them |
-| `api/HoverLayers.java` | move | `core` | An interface with no Bukkit; `LayerSet` implements it |
-| `api/Click.java`, `api/Key.java`, `api/CloseReason.java` | move | `minestom` | Input types of the view API |
-| `api/HudParts.java` | drop | | Only chose which HUD parts the packet filter hid. The pack's shader hides the HUD in a view |
-| `api/UIFramework.java` | rewrite | `minestom`: `Lumen` | The entry point is the `Lumen` instance (`canvas`, `placeWall`, `openView`) |
-| `api/View.java`, `api/ViewContent.java`, `api/ViewOptions.java` | rewrite | `minestom` | Same semantics on Minestom types. `ViewOptions.hud` goes with HUD hiding |
-| `api/WallContent.java`, `api/WallScreen.java` | rewrite | `minestom`: `WallContent`, `Wall` | Same semantics; viewers are Minestom `Player`s |
-| `net/MapSender.java` | rewrite | `minestom` | Kept: dirty rects, byte budget, frame re-pointing, map pooling, its own thread. Writes through Minestom's `Player.sendPacket` and `CachedPacket` instead of netty |
-| `net/Wire.java` | rewrite | `minestom` | The sender's seam for tests, kept |
-| `net/ServerWire.java` | rewrite | `minestom` | The Minestom `Wire` |
-| `net/SharedCompression.java` | rewrite | `minestom` | Replaced by Minestom's `CachedPacket` (`PacketSendingUtils.sendGroupedPacket`), which frames and compresses a packet once for every player it goes to |
-| `net/Pipeline.java` | rewrite | `minestom` | Its jobs become Minestom listeners and per-player sends: rotations read through a packet listener, frames re-pointed per player by the sender, inventory concealed while seated, particles kept from an overlay's player. No netty handlers |
-| `net/Nms.java`, `net/Reflect.java`, `net/Names.java` | drop | | Reflection into Spigot and Paper. Minestom's packets and entities are its API |
-| `net/ClientVersion.java`, `net/ViaVersionState.java` | drop | | ViaVersion state for Paper connections. Minestom speaks 26.2; a client version, if it matters, comes from the handshake |
-| `net/Hud.java`, `net/HudPackets.java`, `net/HudWire.java`, `net/OwnBars.java` | drop | | HUD hiding by packet interception: the pack's shader hides the HUD in views |
-| `pack/Shaders.java` | move | `core` | Every dialect upstream ships (1.21.11, 26.1, 26.2, 26.3) |
-| `pack/ResourcePack.java` | rewrite | `core`: pack builder; `minestom`: delivery | Building (shaders, pointer font, sounds, cursors) is split from sending and tracking. Upload to resourcepack.ai's host goes. Sounds and cursors are registered through the API |
-| `pack/PackServer.java` | move | `core` | The hardened HTTP server, on by default, with an optional public URL |
-| `pack/ShaderCode.java` | drop | | Only used to read other plugins' merged shaders (`SiblingShaders`, `MergeCheck`) |
-| `pack/ForeignShaders.java`, `pack/MergeCheck.java`, `pack/Siblings.java`, `pack/SiblingShaders.java`, `pack/OnTop.java`, `pack/JoinOrder.java`, `pack/PackFetch.java` | drop | | Merging with and watching other Bukkit plugins' packs. A Lumen host merges the pack bytes itself |
-| `platform/Platform.java` | drop | | Spigot and Paper differences |
-| `platform/Threads.java` | drop | | Folia and the Bukkit scheduler. Minestom's scheduler and acquirables instead |
-| `platform/Bedrock.java` | rewrite | `minestom` | A `Predicate<Player>` hook: can this player see walls and views |
+| `Framework.java` | rewrite | `minestom` (`Lumen` and its internals) | It owns the pack, the map ids and the views. The `Lumen` instance takes that over, registered on an event node, with no singleton |
+| `FrameworkCommand.java` | drop | | Lumen has no commands. `fov` and `pointer` become `Lumen.settings(player)`, `stats` becomes `Lumen.stats()` and `pack` becomes `Lumen.sendPack(player)`. The demo server shows what `test wall` and `test view` showed |
+| `OpenTrace.java` | rewrite | `minestom` | Becomes `Lumen.trace(player, on)`. The netty byte counter and the Paper and proxy details go, and the parts Minestom can measure stay |
+| `Settings.java` | rewrite | `minestom` (builder options) | Upstream read `config.yml` once. The builder makes the same options as an immutable object |
+| `TickMeter.java` | rewrite | `minestom` | Measures each tick task on the thread that runs it, for `Lumen.stats()` |
+| `api/Canvas.java` | move | `core` | The picture model and its encodings. No Bukkit |
+| `api/Cpu.java` | move | `core` | The one pool for CPU-heavy work. The renderer uses it |
+| `api/Pointer.java` | move | `core` | Pointer glyphs, which the pack builder needs |
+| `api/HoverLayers.java` | move | `core` | An interface with no Bukkit. `LayerSet` implements it |
+| `api/Click.java`, `api/Key.java`, `api/CloseReason.java` | move | `minestom` | Input types for the view API |
+| `api/HudParts.java` | drop | | It chose which HUD parts the packet filter hid. The pack's shader hides the HUD in a view |
+| `api/UIFramework.java` | rewrite | `minestom` (`Lumen`) | The `Lumen` instance has `canvas`, `placeWall` and `openView` |
+| `api/View.java`, `api/ViewContent.java`, `api/ViewOptions.java` | rewrite | `minestom` | The same semantics on Minestom types. `ViewOptions.hud` goes with HUD hiding |
+| `api/WallContent.java`, `api/WallScreen.java` | rewrite | `minestom` (`WallContent`, `Wall`) | The same semantics, with Minestom `Player`s as viewers |
+| `net/MapSender.java` | rewrite | `minestom` | Keeps dirty rectangles, the byte budget, frame re-pointing, map pooling and its own thread. It sends with Minestom's `Player.sendPacket` and `CachedPacket` instead of writing to netty |
+| `net/Wire.java` | rewrite | `minestom` | Stays as the interface tests use to record what the sender writes |
+| `net/ServerWire.java` | rewrite | `minestom` | The `Wire` that writes to Minestom players |
+| `net/SharedCompression.java` | rewrite | `minestom` | Minestom's `CachedPacket` replaces it. `PacketSendingUtils.sendGroupedPacket` frames and compresses a packet once and sends the same bytes to every player in the group |
+| `net/Pipeline.java` | rewrite | `minestom` | No netty handlers. A packet listener reads rotations, the sender re-points frames per player, and per-player sends hide a seated player's inventory and keep particles from an overlay's player |
+| `net/Nms.java`, `net/Reflect.java`, `net/Names.java` | drop | | Reflection into Spigot and Paper. Minestom exposes its packets and entities directly |
+| `net/ClientVersion.java`, `net/ViaVersionState.java` | drop | | They track ViaVersion on Paper connections. Minestom speaks 26.2, and the handshake gives a client's version if Lumen ever needs it |
+| `net/Hud.java`, `net/HudPackets.java`, `net/HudWire.java`, `net/OwnBars.java` | drop | | HUD hiding by packet interception. The pack's shader hides the HUD in views |
+| `pack/Shaders.java` | move | `core` | With every dialect upstream ships (1.21.11, 26.1, 26.2, 26.3) |
+| `pack/ResourcePack.java` | rewrite | `core` (pack builder), `minestom` (delivery) | Building the pack (shaders, pointer font, sounds, cursors) splits from sending it and tracking who has it. The upload to resourcepack.ai's host goes. The host registers sounds and cursors through the API |
+| `pack/PackServer.java` | move | `core` | The hardened HTTP server. On by default, with an optional public URL |
+| `pack/ShaderCode.java` | drop | | Only `SiblingShaders` and `MergeCheck` used it, to read other plugins' merged shaders |
+| `pack/ForeignShaders.java`, `pack/MergeCheck.java`, `pack/Siblings.java`, `pack/SiblingShaders.java`, `pack/OnTop.java`, `pack/JoinOrder.java`, `pack/PackFetch.java` | drop | | They merge with and watch other Bukkit plugins' packs. A Lumen host merges the pack bytes itself |
+| `platform/Platform.java` | drop | | Differences between Spigot and Paper |
+| `platform/Threads.java` | drop | | Folia and the Bukkit scheduler. Lumen uses Minestom's scheduler and acquirables |
+| `platform/Bedrock.java` | rewrite | `minestom` | A `Predicate<Player>` hook that says whether a player can see walls and views |
 | `render/Palette.java`, `render/SymbolHash.java` | move | `core` | The map color table and its encodings |
-| `render/BuilderMark.java` | move | `core` | The mcgui.dev mark, kept as an option (`builder-mark`, on by default). Its hash and tag are a contract with mcgui.dev's reader |
-| `world/MapWall.java` | rewrite | `minestom` | Client-only item frames, per viewer, sent as packets |
+| `render/BuilderMark.java` | move | `core` | The mcgui.dev mark, behind the `builder-mark` option (on by default). mcgui.dev's reader depends on its hash and tag, so they must not change |
+| `world/MapWall.java` | rewrite | `minestom` | Item frames that exist only on clients, sent per viewer as packets |
 | `world/MapPool.java` | move | `minestom` | No Bukkit |
-| `world/Walls.java` | rewrite | `minestom` | Placed walls, crosshair aim, clicks, scroll, view distance |
-| `world/Views.java` | rewrite | `minestom` | Client-pointer views and overlays only. The armour-stand camera, the mannequin camera and the server-placed pointer go with the no-pack fallback |
-| `world/PrivateView.java` | rewrite | `minestom` | Hiding entities and walls in a seated player's way |
-| `world/LayerSet.java` | move | `minestom` | Hover layers; no Bukkit |
-| `world/MouseSteps.java` | move | `minestom` | Sensitivity detection; no Bukkit |
+| `world/Walls.java` | rewrite | `minestom` | Placed walls, crosshair aim, clicks, scrolling and view distance |
+| `world/Views.java` | rewrite | `minestom` | Client-pointer views and overlays only. The armor-stand camera, the mannequin camera and the server-placed pointer go with the no-pack fallback |
+| `world/PrivateView.java` | rewrite | `minestom` | Hides entities and walls in a seated player's way |
+| `world/LayerSet.java` | move | `minestom` | Hover layers. No Bukkit |
+| `world/MouseSteps.java` | move | `minestom` | Mouse sensitivity detection. No Bukkit |
 
 ## Pages (top level, `chat/`, `event/`, `script/`)
 
 | File | Verb | To | Why |
 |---|---|---|---|
-| `MCGUIPlugin.java` | rewrite | `minestom`: `Lumen` | Wiring becomes the builder. Telemetry, the update check, the startup banner and copying bundled pages go. Lumen logs one INFO line at start with its name, version and the credit |
-| `MCGUI.java` | rewrite | `minestom`: `Lumen` | `open`, `close`, `page`, `exists` on the instance |
-| `Session.java` | rewrite | `minestom` | One player's page on one screen. The render pipeline it drives is kept; its Bukkit edges change |
-| `Screens.java` | rewrite | `minestom` | Placed screens and views. `screens.yml` goes: the host places walls in code |
-| `AnimFrames.java`, `ClientHovers.java`, `FirstPictures.java`, `Renders.java`, `Forms.java`, `Keys.java` | move | `minestom` | No Bukkit; tied to `Session` by package-private members |
-| `PageStore.java` | rewrite | `minestom` (`PageSource`) | Folder (with optional live reload), classpath and in-memory sources |
+| `MCGUIPlugin.java` | rewrite | `minestom` (`Lumen`) | The builder does the wiring. Telemetry, the update check, the startup banner and copying bundled pages go. Lumen logs one INFO line at startup with its name, its version and the credit |
+| `MCGUI.java` | rewrite | `minestom` (`Lumen`) | `open`, `close`, `page` and `exists` become instance methods |
+| `Session.java` | rewrite | `minestom` | One player's page on one screen. The render pipeline it drives stays, and the parts that touch Bukkit change |
+| `Screens.java` | rewrite | `minestom` | Placed screens and views. `screens.yml` goes, and the host places walls in code |
+| `AnimFrames.java`, `ClientHovers.java`, `FirstPictures.java`, `Renders.java`, `Forms.java`, `Keys.java` | move | `minestom` | No Bukkit, but they share package-private members with `Session` |
+| `PageStore.java` | rewrite | `minestom` (`PageSource`) | Pages from a folder (with optional live reload), the classpath or memory |
 | `Placeholders.java` | rewrite | `minestom` | The built-in placeholders and a resolver API. PlaceholderAPI goes |
-| `Heads.java` | rewrite | `minestom` | Online players' skins from Minestom, others from Mojang |
-| `Sounds.java` | rewrite | `minestom` | Sounds registered through the API and played with Adventure |
-| `PageImport.java` | rewrite | `minestom` | A small utility, `PageImport.fetch(code, targetDir)`. No command |
+| `Heads.java` | rewrite | `minestom` | Skins of online players from Minestom, others from Mojang |
+| `Sounds.java` | rewrite | `minestom` | The host registers sounds through the API, and Lumen plays them with Adventure |
+| `PageImport.java` | rewrite | `minestom` | A small utility, `PageImport.fetch(code, targetDir)`, with no command |
 | `Stats.java` | rewrite | `minestom` | `Lumen.stats()` returns a record |
-| `UiCommand.java` | drop | | Commands are dropped |
-| `StartupNotes.java` | drop | | Startup console notes about Bukkit setup |
-| `chat/Chat.java` | drop | | The plugin's chat palette. A page's `data-message` is MiniMessage sent with Minestom's Adventure |
+| `UiCommand.java` | drop | | Lumen has no commands |
+| `StartupNotes.java` | drop | | Console notes at startup about Bukkit setup |
+| `chat/Chat.java` | drop | | The plugin's chat colors. `data-message` sends MiniMessage through Minestom's Adventure |
 | `event/PageClickEvent.java` | rewrite | `minestom` | A cancellable Minestom player event |
 | `event/PageOpenEvent.java`, `event/PageCloseEvent.java` | rewrite | `minestom` | Minestom player events |
 | `script/Script.java` | move | `core` | The interface a page's script engine implements |
 | `script/ScriptEngine.java` | rewrite | `scripts` | Loads the engine from the classpath. The CDN download and its SHA-256 check go |
 
-## Script engine (`src/scripts/`): move to `scripts`
+## Script engine (`src/scripts/`)
 
 | File | Verb |
 |---|---|
-| `script/engine/Canvas2D.java`, `Engine.java`, `PageScript.java`, `ScriptCanvas.java`, `Transpiler.java` | move to `net.dustydunes.lumen.scripts` |
+| `script/engine/Canvas2D.java`, `Engine.java`, `PageScript.java`, `ScriptCanvas.java`, `Transpiler.java` | move to `scripts`, package `net.dustydunes.lumen.scripts` |
 
 ## Tests (`src/test/`)
 
-Tests follow the code they test. Benches and tools that only need the renderer move to `core`'s test sources with
-their Gradle tasks.
+Each test moves with the code it tests. Benches and tools that need only the renderer move to `core`'s test sources,
+with their Gradle tasks.
 
 | File | Verb | Why |
 |---|---|---|
-| `html/**` tests and benches (`BandsTest`, `RepaintTest`, `RenderSamples`, `RenderBench`, `StyleBench`, `Torture`, `TortureCases`, `HtmlFuzz`, `RenderDiff`, `AllocBench`, `TileBench`, `HoverCost`, `LoadBench` and the rest) | move to `core` | They test the renderer. `LoadBench`, `TileBench` and `RecordingWire` also drive `MapSender`; they move with it if they need it (decided in phase 1) |
-| `framework/api/*Test`, `framework/render/*Test`, `framework/pack/ShadersTest`, `PackServerTest` | move to `core` | Canvas, palette, shaders, pack server |
-| `framework/pack/ForeignShadersTest`, `MergeCheckTest`, `OnTopTest`, `RemergeTest`, `ShaderCodeTest`, `SiblingShadersTest`, `TestPacks` | drop | Their code is dropped |
-| `framework/net/MapSender*Test`, `MapPoolTest` | move to `minestom` | The sender, on the recording `Wire` |
-| `framework/net/ViaVersionStateTest`, `com/viaversion/.../ViaChannelHandler.java` | drop | ViaVersion is dropped |
+| `html/**` tests and benches (`BandsTest`, `RepaintTest`, `RenderSamples`, `RenderBench`, `StyleBench`, `Torture`, `TortureCases`, `HtmlFuzz`, `RenderDiff`, `AllocBench`, `TileBench`, `HoverCost`, `LoadBench` and the rest) | move to `core` | They test the renderer. `LoadBench`, `TileBench` and `RecordingWire` also drive `MapSender`. Phase 1 decides whether those move with the sender instead |
+| `framework/api/*Test`, `framework/render/*Test`, `framework/pack/ShadersTest`, `PackServerTest` | move to `core` | They test the canvas, palette, shaders and pack server |
+| `framework/pack/ForeignShadersTest`, `MergeCheckTest`, `OnTopTest`, `RemergeTest`, `ShaderCodeTest`, `SiblingShadersTest`, `TestPacks` | drop | The code they test is dropped |
+| `framework/net/MapSender*Test`, `MapPoolTest` | move to `minestom` | They test the sender through the recording `Wire` |
+| `framework/net/ViaVersionStateTest`, `com/viaversion/.../ViaChannelHandler.java` | drop | ViaVersion support is dropped |
 | `framework/world/LayerSetTest`, `MouseStepsTest`, `framework/OpenTraceTest` | move to `minestom` | |
-| Top-level tests (`SessionRig`, `FirstPicturesTest`, `SharedPictureTest`, `PersonalShareTest`, `ClientHoversTest`, `FormsTest`, `PageStoreTest`, `ScriptTest`, the benches) | move to `minestom` | They drive `Session`; `SessionRig` runs sessions without a server |
+| Top-level tests (`SessionRig`, `FirstPicturesTest`, `SharedPictureTest`, `PersonalShareTest`, `ClientHoversTest`, `FormsTest`, `PageStoreTest`, `ScriptTest`, the benches) | move to `minestom` | They drive `Session`. `SessionRig` runs sessions without a server |
 | `PageImportTidyTest` | move to `minestom` | |
 | `script/engine/TranspilerTest` | move to `scripts` | |
-| `src/paperTest/**` (`HudTest`, `PaperNet`, `SharedCompressionTest`, `SharedCompressionBench`) | drop | They test HUD hiding and shared compression against a Paper server |
+| `src/paperTest/**` (`HudTest`, `PaperNet`, `SharedCompressionTest`, `SharedCompressionBench`) | drop | They test HUD hiding and shared compression on a Paper server |
 | `src/test/resources/scroll/*` | move to `core` | Long and fixed pages for the scroll tests |
 | `src/test/resources/foreign-shaders/*` | drop | Fixtures for `ForeignShadersTest` |
 
-## Settings: `config.yml` to builder options
+## Settings
 
-Every kept setting becomes a builder option with upstream's default. Dropped: `pages-folder` (a `PageSource`),
-`gui-alias`, `ui-alias`, `chat.*`, `import-url` (a `PageImport` argument), `telemetry`, `update-check`,
-`views.default-fov` and `views.debug-pointer` (server-pointer only), `views.client-pointer` (always on),
-`views.hide-hud.*`, `resource-pack.mode` (the built-in server is on by default; turn it off or give a public URL),
-`resource-pack.merge-shaders`, `screens.shared-compression` (Minestom's grouped packets), `debug`.
+Each kept `config.yml` setting becomes a builder option with upstream's default.
 
-Kept: `live-reload`, `builder-mark`, `allow-web`, `allow-private-hosts`, `render-timeout`, `park-pictures-after`,
-`click-sound`, `animation-fps`, `scroll-step`, `tile-shift`, `hover-ahead`, `hover-ahead-cpu`,
+These settings are dropped, with the reason in brackets where it isn't the dropped feature itself: `pages-folder`
+(replaced by a `PageSource`), `gui-alias`, `ui-alias`, `chat.*`, `import-url` (an argument to `PageImport`),
+`telemetry`, `update-check`, `views.default-fov` and `views.debug-pointer` (only for the server-placed pointer),
+`views.client-pointer` (always on), `views.hide-hud.*`, `resource-pack.mode` (the built-in server is on by default,
+and the host can turn it off or give a public URL), `resource-pack.merge-shaders`, `screens.shared-compression`
+(Minestom groups packets itself) and `debug`.
+
+These settings stay: `live-reload`, `builder-mark`, `allow-web`, `allow-private-hosts`, `render-timeout`,
+`park-pictures-after`, `click-sound`, `animation-fps`, `scroll-step`, `tile-shift`, `hover-ahead`, `hover-ahead-cpu`,
 `hover-repaints.megabytes`, `first-pictures.entries`, `first-pictures.megabytes`, `sharing.personal-pages`,
 `views.size`, `views.height`, `views.pointer-speed`, `views.hover-layers`, `views.shaders-notice`,
 `walls.pixels-per-map`, `walls.scroll-wheel`, `walls.right-click-fullscreen`, `resource-pack.bind`,
 `resource-pack.port`, `resource-pack.public-url`, `resource-pack.required`, `resource-pack.prompt`,
 `screens.max-bytes-per-second-per-player`, `screens.view-distance`, `screens.reach`, `screens.dither`,
-`cpu-threads`, `map-id-base`.
+`cpu-threads` and `map-id-base`.
 
-## Minestom findings so far
+## What the Minestom sources show
 
-Read from the `2026.10.07-26.2` sources:
+These come from reading the `2026.10.07-26.2` sources.
 
-- **Client packets run on the player's tick, not the network thread.** `PlayerSocketConnection.processPackets`
-  queues every play packet (`Player.addPacketToQueue`) and `Player.interpretPacketQueue` handles them in the player's
-  tick; only a fixed set (handshake, keep-alive, login and the like) is handled at once. Upstream read a seated
-  player's rotation on the netty thread so the pointer's move skipped the tick. With the client-placed pointer the
-  client draws the pointer itself every frame, so this only delays what the server works out from it (hover, click
-  position) by up to a tick. Phase 3 decides whether that is acceptable or needs a hook.
-- **Grouped packets.** `PacketSendingUtils.sendGroupedPacket` wraps a packet in a `CachedPacket`, framed (and
-  compressed) once and written to every player in the group, while `minestom.grouped-packet` is on (the default).
-  That is what `SharedCompression` did by hand.
-- **Resource packs** are sent with Adventure's `ResourcePackRequest` through `Player.sendResourcePacks`, and answers
+- **Client packets run on the player's tick.** `PlayerSocketConnection.processPackets` queues each play packet with
+  `Player.addPacketToQueue`, and `Player.interpretPacketQueue` handles the queue during the player's tick. Only a
+  fixed set (handshake, keep-alive, login and a few more) runs at once on the network thread. Upstream read a seated
+  player's rotation on the netty thread so the pointer moved without waiting for a tick. With the client-placed
+  pointer, the client still draws the pointer every frame. The server's hover and click position can lag by up to one
+  tick. Phase 3 decides whether that lag is acceptable or needs a hook.
+- **Grouped packets.** `PacketSendingUtils.sendGroupedPacket` wraps a packet in a `CachedPacket`, which Minestom frames
+  and compresses once and sends to every player in the group. This is on while `minestom.grouped-packet` is true, the
+  default. `SharedCompression` did the same by hand.
+- **Resource packs.** `Player.sendResourcePacks` sends an Adventure `ResourcePackRequest`, and the client's answers
   arrive as `PlayerResourcePackStatusEvent`.
-- **Test kit**: `net.minestom.testing` has `Env`, `EnvTest`, `TestConnection` and `Collector` for headless tests of
-  events and packets sent.
+- **Test kit.** `net.minestom.testing` has `Env`, `EnvTest`, `TestConnection` and `Collector` for headless tests of
+  events and sent packets.
 
 ## Open questions
 
-These are listed in the phase summaries too, and answered there.
+The phase summaries repeat these and record the answers.
 
-1. **Comments.** The global and Dusty Dunes rules say no comments, Javadoc only; the port brief says keep upstream's
-   why-comments on rewritten code. Proposed: rewritten code carries its why in class and method Javadoc, never in
-   line comments; moved code (the renderer) keeps its comments untouched.
-2. **One package for sessions.** Upstream keeps `Session` and its helpers in one package on purpose (package-private
-   coupling, tests in the same package). Dusty Dunes splits packages by kind. Proposed: keep them together in
-   `net.dustydunes.lumen.page`, split only what has no package-private ties.
-3. **No room to hold the player.** Upstream fell back to the mannequin camera and server pointer when a player could
-   not be held still (a one-block shaft, buried). That fallback is dropped with the no-pack fallback. Proposed: the
-   view refuses to open and the caller gets the reason.
-4. **The arcade and atlas examples** are Bukkit plugins. Dropped for now; port either if wanted.
-5. **Client versions.** Minestom speaks 26.2 only. The pack still ships every dialect (1.21.11 to 26.3) for servers
+1. **Comments.** The global and Dusty Dunes rules allow Javadoc and no other comments. The port brief asks to keep
+   upstream's comments that explain why. Proposal: rewritten code puts that reasoning in class and method Javadoc and
+   never in line comments, and moved code such as the renderer keeps its comments as they are.
+2. **One package for sessions.** Upstream keeps `Session` and its helpers in one package on purpose, because they
+   share package-private members and their tests sit in the same package. Dusty Dunes splits packages by kind.
+   Proposal: keep them together in `net.dustydunes.lumen.page`, and split out only classes with no package-private
+   ties.
+3. **No room to hold the player.** When upstream could not hold a player still (in a one-block shaft, or buried), it
+   used the mannequin camera and the server-placed pointer. Lumen drops that with the no-pack fallback. Proposal: the
+   view refuses to open, and the caller gets the reason.
+4. **The arcade and atlas examples.** Both are Bukkit plugins, dropped for now. Either can be ported if wanted.
+5. **Client versions.** Minestom speaks 26.2 only. The pack still ships every dialect from 1.21.11 to 26.3 for servers
    behind a translating proxy, but only 26.2 can be tested directly.
