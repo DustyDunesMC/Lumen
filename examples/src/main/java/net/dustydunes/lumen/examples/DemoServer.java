@@ -2,6 +2,8 @@ package net.dustydunes.lumen.examples;
 
 import net.dustydunes.lumen.Lumen;
 import net.dustydunes.lumen.examples.listeners.JoinListener;
+import net.dustydunes.lumen.examples.views.JournalView;
+import net.dustydunes.lumen.examples.views.SatchelMenu;
 import net.dustydunes.lumen.examples.walls.CampBoard;
 import net.minestom.server.Auth;
 import net.minestom.server.MinecraftServer;
@@ -27,5 +29,15 @@ public final class DemoServer {
         lumen.placeWall(world.getInstance(), new BlockVec(-1, 44, -6), BlockFace.SOUTH, 4, 3, new CampBoard(lumen, lumen.canvas(4, 3)));
 
         server.start("0.0.0.0", 25575);
+        Thread.ofVirtual().name("demo-warm-up").start(() -> warmUp(lumen));
+    }
+
+    /**
+     * Draws each menu once and throws it away, so the first player to open one does not wait for the fonts to load and
+     * Java's 2D drawing to warm up: the first journal took 436 ms to draw, the ones after it about 20.
+     */
+    private static void warmUp(Lumen lumen) {
+        new JournalView(lumen.canvas(16, 9));
+        new SatchelMenu(lumen.canvas(16, 9));
     }
 }

@@ -19,11 +19,17 @@ import java.awt.Rectangle;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * A camp's notice board, on a 4 × 3 wall: planks with three notes pinned to them. One keeps a tally of the notices
  * pinned (click it to add one), one opens the journal fullscreen and one the satchel as an overlay. Everybody sees the
  * same canvas, so whoever's crosshair is on a note lifts it for all.
+ *
+ * <p>Each player keeps their own journal and satchel for as long as they are online. Opened again, a menu shows the same
+ * canvas, whose maps their client still holds, so Lumen sends none of it again and the menu opens at once, where it was
+ * left. A new canvas would be drawn and all 144 of its maps sent every time.
  */
 public final class CampBoard implements WallContent {
 
@@ -38,6 +44,10 @@ public final class CampBoard implements WallContent {
     private final Canvas canvas;
 
     private final List<Rectangle> notes;
+
+    private final Map<Player, JournalView> journals = new WeakHashMap<>();
+
+    private final Map<Player, SatchelMenu> satchels = new WeakHashMap<>();
 
     private int hovered = -1;
 
@@ -73,8 +83,8 @@ public final class CampBoard implements WallContent {
                 this.notices++;
                 this.draw();
             }
-            case 1 -> this.open(viewer, new JournalView(this.lumen.canvas(16, 9)), ViewOptions.DEFAULT);
-            case 2 -> this.open(viewer, new SatchelMenu(this.lumen.canvas(16, 9)), new ViewOptions(0, true, true));
+            case 1 -> this.open(viewer, this.journals.computeIfAbsent(viewer, player -> new JournalView(this.lumen.canvas(16, 9))), ViewOptions.DEFAULT);
+            case 2 -> this.open(viewer, this.satchels.computeIfAbsent(viewer, player -> new SatchelMenu(this.lumen.canvas(16, 9))), new ViewOptions(0, true, true));
             default -> {
             }
         }
