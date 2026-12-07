@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.framework.world;
+package net.dustydunes.lumen.maps;
 
 import java.util.Arrays;
 
