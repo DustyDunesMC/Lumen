@@ -8,7 +8,7 @@ port.
 - Titles follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) (`feat:`, `fix:`, `perf:` and
   so on).
 - Run `./gradlew build` (JDK 25) before you push.
-- Check shaders, the camera and the pointer in a 26.2 client, and say in the pull request what you checked and how.
+- Check shaders, the camera and the pointer in a 26.3 client, and say in the pull request what you checked and how.
 
 Contributions fall under the project's license, AGPL-3.0-or-later with the additional terms in
 [`NOTICE.md`](NOTICE.md).

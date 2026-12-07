@@ -24,8 +24,9 @@ header. The copyright notice is in `NOTICE.md`, which stays unchanged.
 | `scripts/` | `lumen-scripts` | The JavaScript canvas engine (Rhino and Babel) | `lumen-core`, Rhino |
 | `examples/` | not published | A runnable Minestom demo server and the example pages | `lumen-minestom`, `lumen-scripts`, Minestom, Logback |
 
-Lumen builds against `net.minestom:minestom:2026.10.07-26.2` and the test kit `net.minestom:testing:2026.10.07-26.2`
-from Maven Central. Both coordinates match the downloaded POM and sources. Minestom brings Adventure 5.2.0, so
+Lumen builds against `net.minestom:minestom:2026.12.07a-26.3` and the test kit `net.minestom:testing:2026.12.07a-26.3`
+from Maven Central. Phases 0 and 1 started on `2026.10.07-26.2`, and phase 2 moved to 26.3 before any code used
+Minestom. Both coordinates match the downloaded POM and sources. Minestom brings Adventure 5.2.0, so
 MiniMessage is pinned to 5.2.0 as well.
 
 ## Project files
@@ -114,7 +115,7 @@ The host gives `Page` its web cache folder, which upstream kept in `plugins/MCGU
 | `net/SharedCompression.java` | rewrite | `minestom` | Minestom's `CachedPacket` replaces it. `PacketSendingUtils.sendGroupedPacket` frames and compresses a packet once and sends the same bytes to every player in the group |
 | `net/Pipeline.java` | rewrite | `minestom` | No netty handlers. A packet listener reads rotations, the sender re-points frames per player, and per-player sends hide a seated player's inventory and keep particles from an overlay's player |
 | `net/Nms.java`, `net/Reflect.java`, `net/Names.java` | drop | | Reflection into Spigot and Paper. Minestom exposes its packets and entities directly |
-| `net/ClientVersion.java`, `net/ViaVersionState.java` | drop | | They track ViaVersion on Paper connections. Minestom speaks 26.2, and the handshake gives a client's version if Lumen ever needs it |
+| `net/ClientVersion.java`, `net/ViaVersionState.java` | drop | | They track ViaVersion on Paper connections. Minestom speaks one version (26.3), and the handshake gives a client's version if Lumen ever needs it |
 | `net/Hud.java`, `net/HudPackets.java`, `net/HudWire.java`, `net/OwnBars.java` | drop | | HUD hiding by packet interception. The pack's shader hides the HUD in views |
 | `pack/Shaders.java` | move | `core` (`pack`) | With every dialect upstream ships (1.21.11, 26.1, 26.2, 26.3) |
 | `pack/ResourcePack.java` | rewrite | `core` (`PackBuilder`, `ResourcePack`), `minestom` (delivery) | Building the pack (shaders, pointer font, sounds, cursors) splits from sending it and tracking who has it. `PackBuilder` takes sounds and cursors as bytes and pictures instead of reading folders, and `ResourcePack` is the zip and its SHA-1. The asset namespace and overlay prefix are `lumen` instead of `uiengine`. The upload to resourcepack.ai's host goes |
@@ -212,7 +213,7 @@ These settings stay: `live-reload`, `builder-mark`, `allow-web`, `allow-private-
 
 ## What the Minestom sources show
 
-These come from reading the `2026.10.07-26.2` sources.
+These come from reading the `2026.10.07-26.2` sources, and were checked again in the `2026.12.07a-26.3` sources.
 
 - **Client packets run on the player's tick.** `PlayerSocketConnection.processPackets` queues each play packet with
   `Player.addPacketToQueue`, and `Player.interpretPacketQueue` handles the queue during the player's tick. Only a
@@ -227,6 +228,15 @@ These come from reading the `2026.10.07-26.2` sources.
   arrive as `PlayerResourcePackStatusEvent`.
 - **Test kit.** `net.minestom.testing` has `Env`, `EnvTest`, `TestConnection` and `Collector` for headless tests of
   events and sent packets.
+- **26.3 left clicks.** The 26.3 client reports a left click with `ClientPunchPacket`, and `ClientAnimationPacket` is
+  gone. Minestom calls `PlayerHandAnimationEvent` before every swing, so walls and views read left clicks from that
+  event.
+- **26.3 teleport confirms.** `ClientTeleportConfirmPacket` carries the player's position, and Minestom calls
+  `PlayerMoveEvent` when it differs from where the server sent them. Views wait for the seat teleport's confirm before
+  they trust rotations, so phase 3 has to tell that move from a real one.
+- **26.3 post effects.** `PostEffectsPacket` sets the post effects the client runs. Upstream switched the overlay's
+  kept-world effect on with a glowing entity at the eye. Phase 3 can try this packet instead, which only a 26.3 client
+  can confirm.
 
 ## Open questions
 
@@ -243,5 +253,5 @@ The phase summaries repeat these and record the answers.
    used the mannequin camera and the server-placed pointer. Lumen drops that with the no-pack fallback. Proposal: the
    view refuses to open, and the caller gets the reason.
 4. **The arcade and atlas examples.** Both are Bukkit plugins, dropped for now. Either can be ported if wanted.
-5. **Client versions.** Minestom speaks 26.2 only. The pack still ships every dialect from 1.21.11 to 26.3 for servers
-   behind a translating proxy, but only 26.2 can be tested directly.
+5. **Client versions.** Minestom speaks 26.3 only. The pack still ships every dialect from 1.21.11 to 26.3 for servers
+   behind a translating proxy, but only 26.3 can be tested directly.
