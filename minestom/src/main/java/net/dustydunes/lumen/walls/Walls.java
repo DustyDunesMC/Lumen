@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
 /**
@@ -72,6 +73,10 @@ public final class Walls {
 
     private final Predicate<Player> receives;
 
+    private final Predicate<Player> seated;
+
+    private final BiPredicate<Player, MapWall> hidden;
+
     private final MapPool pool;
 
     private final List<PlacedWall> walls = new ArrayList<>();
@@ -91,8 +96,11 @@ public final class Walls {
     /**
      * @param firstMapId the first map id walls take, counting up.
      * @param receives   whether a player may be sent walls at all: they have the pack, and the host lets them see them.
+     * @param seated     whether a player sits at a view, and so aims at no wall.
+     * @param hidden     whether a player's open view hides a wall, which then takes its frames off their client.
      */
-    public Walls(ReentrantLock lock, MinestomWire wire, MapSender sender, int firstMapId, double viewDistance, double reach, Predicate<Player> receives) {
+    public Walls(ReentrantLock lock, MinestomWire wire, MapSender sender, int firstMapId, double viewDistance, double reach, Predicate<Player> receives,
+                 Predicate<Player> seated, BiPredicate<Player, MapWall> hidden) {
         this.lock = lock;
         this.wire = wire;
         this.sender = sender;
@@ -101,6 +109,8 @@ public final class Walls {
         this.viewDistance = viewDistance;
         this.reach = reach;
         this.receives = receives;
+        this.seated = seated;
+        this.hidden = hidden;
     }
 
     /**
@@ -179,7 +189,7 @@ public final class Walls {
         List<Player> shown = wall.map().shown();
         for (int i = shown.size() - 1; i >= 0; i--) {
             Player player = shown.get(i);
-            if (player.isOnline() && this.inRange(player, wall.map())) continue;
+            if (player.isOnline() && this.inRange(player, wall.map()) && !this.hidden.test(player, wall.map())) continue;
 
             ServerPacket gone = wall.map().disappearFor(player);
             if (gone != null && player.isOnline()) this.wire.send(player, List.of(gone), false);
@@ -226,7 +236,7 @@ public final class Walls {
             kept++;
             out.add(assignment);
 
-            if (!wall.map().shownTo(viewer) && this.sender.delivered(assignment)) this.showFrames(wall, viewer);
+            if (!wall.map().shownTo(viewer) && !this.hidden.test(viewer, wall.map()) && this.sender.delivered(assignment)) this.showFrames(wall, viewer);
         }
 
         while (last.size() > kept) last.removeLast();
@@ -270,7 +280,7 @@ public final class Walls {
     }
 
     private void look(Player player) {
-        Look now = this.nearAny(player) ? this.aim(player) : null;
+        Look now = !this.seated.test(player) && this.nearAny(player) ? this.aim(player) : null;
         Look before = now == null ? this.looks.remove(player.getUuid()) : this.looks.put(player.getUuid(), now);
 
         if (before != null && (now == null || before.wall() != now.wall())) this.call("on a look away", () -> before.wall().content().lookAway(player));

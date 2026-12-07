@@ -7,12 +7,19 @@ import net.dustydunes.lumen.delivery.PackDelivery;
 import net.dustydunes.lumen.delivery.PackServerOptions;
 import net.dustydunes.lumen.encoding.Palette;
 import net.dustydunes.lumen.listeners.ConnectionListener;
+import net.dustydunes.lumen.listeners.ViewInputListener;
 import net.dustydunes.lumen.listeners.WallInputListener;
 import net.dustydunes.lumen.maps.MapColors;
 import net.dustydunes.lumen.pack.PackBuilder;
 import net.dustydunes.lumen.pack.ResourcePack;
 import net.dustydunes.lumen.send.MapSender;
 import net.dustydunes.lumen.send.MinestomWire;
+import net.dustydunes.lumen.view.CloseReason;
+import net.dustydunes.lumen.view.PlayerSettings;
+import net.dustydunes.lumen.view.View;
+import net.dustydunes.lumen.view.ViewContent;
+import net.dustydunes.lumen.view.ViewOptions;
+import net.dustydunes.lumen.views.Views;
 import net.dustydunes.lumen.wall.Wall;
 import net.dustydunes.lumen.wall.WallContent;
 import net.dustydunes.lumen.walls.Walls;
@@ -26,6 +33,7 @@ import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.timer.Task;
 import net.minestom.server.timer.TaskSchedule;
+import org.jetbrains.annotations.Nullable;
 
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -36,9 +44,10 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Predicate;
 
 /**
- * Lumen: full-colour pictures on walls of maps in a Minestom server, for vanilla clients with Lumen's resource pack. A
- * host draws into a {@link Canvas} and places it on a {@link Wall}; Lumen sends each player in range only the parts of
- * each map that changed, within a byte budget, and reports where their crosshair is and what they click.
+ * Lumen: full-colour pictures in a Minestom server, for vanilla clients with Lumen's resource pack, on walls of maps and
+ * in fullscreen views. A host draws into a {@link Canvas} and places it on a {@link Wall} or opens it as a {@link View};
+ * Lumen sends each player only the parts of each map that changed, within a byte budget, and reports where their
+ * crosshair or pointer is and what they click.
  *
  * <pre>{@code
  * Lumen lumen = Lumen.builder().build();
@@ -55,11 +64,6 @@ import java.util.function.Predicate;
 @Slf4j
 public final class Lumen implements AutoCloseable {
 
-    /**
-     * Map ids from the map id base that fullscreen views take; walls count up after them.
-     */
-    static final int VIEW_ID_SPAN = 1024;
-
     private final ReentrantLock lock = new ReentrantLock();
 
     private final Palette palette;
@@ -69,6 +73,8 @@ public final class Lumen implements AutoCloseable {
     private final MapSender sender;
 
     private final Walls walls;
+
+    private final Views views;
 
     private final PackDelivery pack;
 
@@ -100,9 +106,11 @@ public final class Lumen implements AutoCloseable {
         this.sender = new MapSender(this.wire, builder.bytesPerSecondPerPlayer);
         this.wire.onRoom(this.sender::wake);
 
-        int firstWallMap = builder.mapIdBase + VIEW_ID_SPAN;
-        this.walls = new Walls(this.lock, this.wire, this.sender, firstWallMap, builder.viewDistance, builder.reach, this::receives);
+        this.views = new Views(this.lock, this.wire, this.sender, this.palette, builder.mapIdBase, builder.pointerSpeed, builder.hoverLayers, builder.shadersNotice);
+        int firstWallMap = builder.mapIdBase + Views.VIEW_ID_SPAN;
+        this.walls = new Walls(this.lock, this.wire, this.sender, firstWallMap, builder.viewDistance, builder.reach, this::receives, this.views::seated, this.views::hides);
 
+        new ViewInputListener(this.lock, this.views).register(this.node);
         new WallInputListener(this.walls).register(this.node);
         new ConnectionListener(this.wire, this.sender, this.walls, this.pack).register(this.node);
         this.parent.addChild(this.node);
@@ -134,6 +142,49 @@ public final class Lumen implements AutoCloseable {
      */
     public Wall placeWall(Instance instance, Point topLeft, BlockFace facing, int cols, int rows, WallContent content) {
         return this.walls.place(instance, topLeft, facing, cols, rows, content);
+    }
+
+    /**
+     * Opens a fullscreen view of [content] for [player], closing the one they had: they are held still where they stand,
+     * the picture fills their window, and their mouse moves a pointer over it until they sneak or the view closes. An
+     * overlay ({@link ViewOptions#overlay}) keeps the world round its panel as it was when it opened. Takes the player's
+     * acquirable, so it may be called from any thread.
+     *
+     * @throws IllegalStateException if the player cannot have a view now: they have not loaded the pack (it is offered to
+     *                               them again), they cannot see views, or there is nowhere to hold them still. The
+     *                               message is one to show the player.
+     */
+    public View openView(Player player, ViewContent content, ViewOptions options) {
+        if (!this.canSee.test(player)) throw new IllegalStateException("Your game can't show these menus.");
+        if (!this.pack.has(player)) {
+            this.pack.send(player);
+            throw new IllegalStateException("You haven't loaded the resource pack these menus need. It has been offered to you again.");
+        }
+
+        View[] opened = new View[1];
+        player.acquirable().sync(held -> this.locked(() -> opened[0] = this.views.open(held, content, options)));
+        return opened[0];
+    }
+
+    /**
+     * The view [player] has open, or null.
+     */
+    public @Nullable View viewOf(Player player) {
+        return this.views.viewOf(player);
+    }
+
+    /**
+     * Closes [player]'s view, if they have one, and puts them back where they were. Any thread.
+     */
+    public void closeView(Player player) {
+        player.acquirable().sync(held -> this.locked(() -> this.views.close(held, CloseReason.CLOSED)));
+    }
+
+    /**
+     * [player]'s own settings for views: their FOV and pointer speed.
+     */
+    public PlayerSettings settings(Player player) {
+        return this.views.settings(player);
     }
 
     /**
@@ -171,8 +222,11 @@ public final class Lumen implements AutoCloseable {
     private void tick() {
         this.lock.lock();
         try {
+            var online = MinecraftServer.getConnectionManager().getOnlinePlayers();
             this.assigning.clear();
-            this.walls.tick(MinecraftServer.getConnectionManager().getOnlinePlayers(), this.assigning);
+            this.views.tick(online);
+            this.views.assignments(this.assigning);
+            this.walls.tick(online, this.assigning);
             if (this.assigning.equals(this.assigned)) return;
 
             this.assigned = List.copyOf(this.assigning);
@@ -184,13 +238,23 @@ public final class Lumen implements AutoCloseable {
         }
     }
 
+    private void locked(Runnable work) {
+        this.lock.lock();
+        try {
+            work.run();
+        } finally {
+            this.lock.unlock();
+        }
+    }
+
     /**
-     * Takes every wall down, stops sending pictures and serving the pack, and leaves the event node.
+     * Closes every view, takes every wall down, stops sending pictures and serving the pack, and leaves the event node.
      */
     @Override
     public void close() {
         this.tick.cancel();
         this.parent.removeChild(this.node);
+        this.locked(() -> this.views.closeAll(CloseReason.SHUTDOWN));
         this.walls.removeAll();
         this.sender.close();
         this.pack.close();
@@ -216,6 +280,12 @@ public final class Lumen implements AutoCloseable {
         private int cpuThreads;
 
         private Predicate<Player> canSee = player -> true;
+
+        private double pointerSpeed = 1;
+
+        private int hoverLayers;
+
+        private String shadersNotice = "This menu can't be shown while shaders are on. Turn them off (Iris: press K; OptiFine: Video Settings, Shaders, OFF), then open it again.";
 
         private PackServerOptions packServer = PackServerOptions.defaults();
 
@@ -289,11 +359,38 @@ public final class Lumen implements AutoCloseable {
         }
 
         /**
-         * Whether a player can see walls at all, beyond having the pack: false for a client that cannot draw them, such
+         * Whether a player can see walls and views at all, beyond having the pack: false for a client that cannot draw them, such
          * as a Bedrock player through a translating proxy. Everybody by default.
          */
         public Builder canSee(Predicate<Player> canSee) {
             this.canSee = canSee;
+            return this;
+        }
+
+        /**
+         * How fast a view's pointer moves: 1 crosses a view in 1920 counts of the mouse, as a desktop pointer at Windows'
+         * default speed crosses a 1920-pixel-wide screen. Each player scales it with their own settings. 1 by default.
+         */
+        public Builder pointerSpeed(double pointerSpeed) {
+            this.pointerSpeed = pointerSpeed;
+            return this;
+        }
+
+        /**
+         * How many maps a view may hold for hover layers, which the client switches to by itself as the pointer goes over
+         * them; 0, the default, for none. Each held map costs the client a draw call every frame.
+         */
+        public Builder hoverLayers(int hoverLayers) {
+            this.hoverLayers = hoverLayers;
+            return this;
+        }
+
+        /**
+         * What a player whose shaders are not the pack's (a shader pack in Iris or OptiFine) sees in place of a view. Blank
+         * for nothing.
+         */
+        public Builder shadersNotice(String shadersNotice) {
+            this.shadersNotice = shadersNotice;
             return this;
         }
 
