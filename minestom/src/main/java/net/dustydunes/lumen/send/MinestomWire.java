@@ -118,6 +118,22 @@ public final class MinestomWire implements Wire {
     }
 
     /**
+     * Runs [then] once [player]'s client has handled everything Lumen wrote to it so far, on their tick thread as their
+     * pong arrives. Never, if they leave or the pong goes missing: whoever waits gives up in time of their own.
+     */
+    public void afterCaughtUp(Player player, Runnable then) {
+        this.outbox(player).afterCaughtUp(then);
+    }
+
+    /**
+     * Whether [player]'s pongs are not reaching Lumen, so waiting for one is waiting for nothing.
+     */
+    public boolean pongsLost(Player player) {
+        PlayerOutbox outbox = this.outboxes.get(player.getUuid());
+        return outbox != null && outbox.getPlayer() == player && outbox.pongsLost();
+    }
+
+    /**
      * [player] answered ping [id]. Whether it was one of Lumen's, which nothing else needs to see.
      */
     public boolean answered(Player player, int id) {
