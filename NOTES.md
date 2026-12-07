@@ -1687,8 +1687,15 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
   - **What is hidden from a seated player** goes through their viewer rule (`Player.updateViewerRule`), and the seated
     player is hidden from everybody through their viewable rule; a host's own rules for that player are replaced while
     the view is open.
-  - **Not ported, and why:** keeping the hotbar's items off a seated player's client (upstream's `conceal`: Paper sent
-    the held item again after every cancelled click, and Minestom does not); dropping particles for a kept overlay's
+  - **Invisible is a flag, not only an effect.** The client leaves out the first-person arm when the entity's invisible
+    flag is set; vanilla servers set it from the effect, Minestom does not, so `PlayerHold` sets both (seen in a 26.3
+    client: the arm showed in the first test). A held item is drawn whatever the flag, so the client is sent an empty
+    inventory while the player sits and the real one on close.
+  - **A view's changes to its player go out as one bundle** (`MinestomWire.bundled`): game mode, abilities, attributes and
+    the teleport to the seat are each their own packet in Minestom, and applied a frame apart the client's view zoomed
+    in and out as a view opened (the screen flickered in the first 26.3 test). Upstream wrote the abilities and
+    attributes in one write for the same reason.
+  - **Not ported, and why:** dropping particles for a kept overlay's
     player (1.21.11 drew them after the kept world; 26.3 draws everything before the chain); setting a seated player
     back after a crash (Minestom keeps nothing of a player across restarts). A 26.3 client should show whether the
     first is needed after all.

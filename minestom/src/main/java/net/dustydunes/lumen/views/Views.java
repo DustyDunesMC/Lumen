@@ -200,7 +200,7 @@ public final class Views {
         OpenView view = new OpenView(this, player, content, canvas, wall, frames, options, keeps, speed, camera.yaw(), seat, camera, entities, layers, layerFrames, this.now);
         this.views.put(player.getUuid(), view);
         this.waiting.add(view);
-        view.hold.seat(player);
+        this.wire.bundled(player, () -> view.hold.seat(player));
         if (keeps) this.take(view);
         return view;
     }
@@ -366,12 +366,13 @@ public final class Views {
         view.keepBy = this.now + KEEP_TIMEOUT;
         view.settleBy = this.now + SETTLE_TIMEOUT;
         view.awaitingTeleport = true;
-        view.hold.hold(player);
-        player.teleport(view.seat.withView(0, 0), null, RelativeFlags.VIEW);
-
-        this.signature(view);
-        view.frames.showSignature();
-        view.entities.showGlow();
+        this.wire.bundled(player, () -> {
+            view.hold.hold(player);
+            player.teleport(view.seat.withView(0, 0), null, RelativeFlags.VIEW);
+            this.signature(view);
+            view.frames.showSignature();
+            view.entities.showGlow();
+        });
         view.takeSentAt = System.nanoTime();
         if (this.wire.pongsLost(player)) {
             long rtt = player.getLatency() * 1_000_000L;
@@ -458,7 +459,8 @@ public final class Views {
 
     /**
      * A fullscreen view's picture is out: its frames appear, the pointer with them, and the player is held and put on the
-     * seat, their eye on the flagged spot from the first frame after the teleport, looking at the picture's centre.
+     * seat, their eye on the flagged spot from the first frame after the teleport, looking at the picture's centre. All in
+     * one bundle, so the client switches to the view in one frame.
      */
     private void reveal(OpenView view) {
         Player player = view.player;
@@ -467,15 +469,16 @@ public final class Views {
         view.revealed = true;
         this.waiting.remove(view);
 
-        view.frames.show(List.of());
-        view.privateView.open(player);
-        this.drawPointer(view);
-        view.entities.showPointer();
+        this.wire.bundled(player, () -> {
+            view.frames.show(List.of());
+            view.privateView.open(player);
+            this.drawPointer(view);
+            view.entities.showPointer();
+            this.resendTurnHint(view);
+            view.hold.hold(player);
+            player.teleport(view.seat.withView(view.refYaw, 0));
+        });
         view.entities.keepOutOfTurbo();
-        this.resendTurnHint(view);
-
-        view.hold.hold(player);
-        player.teleport(view.seat.withView(view.refYaw, 0));
     }
 
     /**
@@ -815,12 +818,16 @@ public final class Views {
         view.closed = true;
         this.waiting.remove(view);
 
-        if (player.isOnline() && !view.sentAway && player.getInstance() == view.wall.getInstance()) player.teleport(view.returnTo);
-        view.entities.remove();
-        view.hold.release(player);
-        view.privateView.close(player);
-        view.frames.remove();
-        if (view.layerFrames != null) view.layerFrames.remove();
+        Runnable getUp = () -> {
+            if (player.isOnline() && !view.sentAway && player.getInstance() == view.wall.getInstance()) player.teleport(view.returnTo);
+            view.entities.remove();
+            view.hold.release(player);
+            view.privateView.close(player);
+            view.frames.remove();
+            if (view.layerFrames != null) view.layerFrames.remove();
+        };
+        if (player.isOnline()) this.wire.bundled(player, getUp);
+        else getUp.run();
 
         view.held.forEach((key, down) -> {
             if (down) this.guarded("on a key release", () -> view.content.key(view, key, false));

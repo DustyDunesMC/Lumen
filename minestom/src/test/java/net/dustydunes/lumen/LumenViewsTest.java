@@ -21,6 +21,8 @@ import net.minestom.server.event.player.PlayerPacketEvent;
 import net.minestom.server.event.player.PlayerResourcePackStatusEvent;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.Block;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.client.common.ClientPongPacket;
 import net.minestom.server.network.packet.client.play.ClientPlayerRotationPacket;
 import net.minestom.server.network.packet.client.play.ClientPunchPacket;
@@ -29,6 +31,7 @@ import net.minestom.server.network.packet.client.play.ClientTickEndPacket;
 import net.minestom.server.network.packet.server.common.PingPacket;
 import net.minestom.server.network.packet.server.play.MapDataPacket;
 import net.minestom.server.network.packet.server.play.SpawnEntityPacket;
+import net.minestom.server.network.packet.server.play.WindowItemsPacket;
 import net.minestom.server.potion.PotionEffect;
 import net.minestom.testing.Collector;
 import net.minestom.testing.Env;
@@ -81,8 +84,30 @@ class LumenViewsTest {
             assertEquals(0, player.getFlyingSpeed());
             assertEquals(0, player.getAttribute(Attribute.CAMERA_DISTANCE).getValue(), 1e-9, "F5 cannot pull the camera off the flag");
             assertTrue(player.getEffect(PotionEffect.INVISIBILITY) != null);
+            assertTrue(player.isInvisible(), "the invisible flag is what makes the client leave out the first-person arm");
             long frames = spawned.collect().stream().filter(packet -> packet.type() == net.minestom.server.entity.EntityType.GLOW_ITEM_FRAME).count();
             assertEquals(12, frames, "a frame a tile, in the camera's block");
+        }
+    }
+
+    @Test
+    void aSeatedPlayersClientSeesAnEmptyInventoryAndGetsItBackOnClose(Env env) {
+        try (Lumen lumen = lumen()) {
+            var connection = env.createConnection();
+            Player player = connection.connect(env.createFlatInstance(), STANDING);
+            player.getInventory().setItemStack(0, ItemStack.of(Material.DIAMOND_SWORD));
+            loadPack(player);
+            Collector<WindowItemsPacket> inventories = connection.trackIncoming(WindowItemsPacket.class);
+
+            View view = lumen.openView(player, new Recording(lumen.canvas(4, 3)), ViewOptions.DEFAULT);
+            awaitShown(env, view);
+            lumen.closeView(player);
+
+            List<WindowItemsPacket> sent = inventories.collect();
+            assertTrue(sent.getFirst().items().stream().allMatch(ItemStack::isAir), "seated, the hand holds nothing the client can draw");
+            assertEquals(Material.DIAMOND_SWORD, sent.getLast().items().get(36).material(), "the real hotbar comes back");
+            assertEquals(Material.DIAMOND_SWORD, player.getInventory().getItemStack(0).material(), "the server never lost it");
+            assertFalse(player.isInvisible());
         }
     }
 

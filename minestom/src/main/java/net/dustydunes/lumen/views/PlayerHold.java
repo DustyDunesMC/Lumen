@@ -9,17 +9,27 @@ import net.minestom.server.entity.attribute.AttributeModifier;
 import net.minestom.server.entity.attribute.AttributeOperation;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.Weather;
+import net.minestom.server.inventory.PlayerInventory;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.network.packet.server.play.WindowItemsPacket;
 import net.minestom.server.potion.Potion;
 import net.minestom.server.potion.PotionEffect;
 import net.minestom.server.potion.TimedPotion;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
  * What a view changes about its player while they sit, kept as it was so closing puts it back exactly: game mode, the
- * abilities and attributes that hold them still, their own invisibility, the weather they see, their hotbar slot and who
- * can see them.
+ * abilities and attributes that hold them still, their own invisibility, the weather they see, their hotbar slot, what
+ * their client shows of their inventory and who can see them.
+ *
+ * <p>Invisibility is two things to a client: the effect, and the entity's invisible flag, which is what it reads to leave
+ * out the first-person arm ({@code ItemInHandRenderer}: an empty hand is drawn only for a player who is not invisible).
+ * Vanilla servers set the flag from the effect; Minestom does not, so both are set here. A held item is drawn whatever
+ * the flag, so the client is sent an empty inventory while the player sits, and the real one when they get up: the
+ * server keeps the items, and scrolling the hotbar pops up no item's name over the view.
  *
  * <p>Held for a client-placed pointer, nothing they press moves their eye. Their client is told they fly, at a flying
  * speed of nothing, and cannot stop: with their feet in the air a player otherwise moves 0.02 a tick for each movement
@@ -55,6 +65,8 @@ final class PlayerHold {
 
     private final @Nullable TimedPotion invisibility;
 
+    private final boolean invisible;
+
     private final long seatedAt;
 
     private int heldSlot = -1;
@@ -67,6 +79,7 @@ final class PlayerHold {
         this.allowFlying = player.isAllowFlying();
         this.flyingSpeed = player.getFlyingSpeed();
         this.invisibility = player.getEffect(PotionEffect.INVISIBILITY);
+        this.invisible = player.isInvisible();
         this.seatedAt = player.getAliveTicks();
     }
 
@@ -77,6 +90,8 @@ final class PlayerHold {
     void seat(Player player) {
         player.setGameMode(GameMode.ADVENTURE);
         player.addEffect(new Potion(PotionEffect.INVISIBILITY, 0, Potion.INFINITE_DURATION, 0));
+        player.setInvisible(true);
+        player.sendPacket(new WindowItemsPacket(0, 0, Collections.nCopies(PlayerInventory.INVENTORY_SIZE, ItemStack.AIR), ItemStack.AIR));
         player.sendPackets(Weather.CLEAR.createIsRainingPacket(), Weather.CLEAR.createRainLevelPacket(), Weather.CLEAR.createThunderLevelPacket());
         player.updateViewableRule(other -> false);
     }
@@ -127,6 +142,9 @@ final class PlayerHold {
             int left = potion.duration() == Potion.INFINITE_DURATION ? Potion.INFINITE_DURATION : (int) (potion.duration() - (player.getAliveTicks() - this.seatedAt));
             if (potion.duration() == Potion.INFINITE_DURATION || left > 0) player.addEffect(new Potion(potion.effect(), potion.amplifier(), left, potion.flags()));
         }
+
+        player.setInvisible(this.invisible);
+        player.getInventory().update(player);
 
         Instance instance = player.getInstance();
         Weather weather = instance == null ? Weather.CLEAR : instance.getWeather();
