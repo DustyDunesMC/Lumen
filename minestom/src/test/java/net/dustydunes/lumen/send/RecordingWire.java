@@ -1,10 +1,7 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.send;
 
-import ai.resourcepack.ui.framework.net.Wire;
-import ai.resourcepack.ui.framework.world.MapWall;
-import org.bukkit.entity.Player;
+import net.dustydunes.lumen.maps.MapWall;
 
-import java.lang.reflect.Proxy;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -49,16 +46,8 @@ final class RecordingWire implements Wire {
         for (int t = 0; t < shows.length; t++) shows[t] = wall.mapId(t);
     }
 
-    /** A player who is only an id: all the sender asks of one. */
-    static Player player() {
-        UUID id = UUID.randomUUID();
-        return (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class}, (self, m, args) -> switch (m.getName()) {
-            case "getUniqueId" -> id;
-            case "hashCode" -> id.hashCode();
-            case "equals" -> self == args[0];
-            case "toString" -> "player " + id;
-            default -> null;
-        });
+    static UUID player() {
+        return UUID.randomUUID();
     }
 
     @Override
@@ -72,7 +61,7 @@ final class RecordingWire implements Wire {
     }
 
     @Override
-    public Frames frames(Player player) {
+    public Frames frames(UUID player) {
         return new Frames() {
             @Override
             public int[] pointing(MapWall w) {
@@ -87,7 +76,7 @@ final class RecordingWire implements Wire {
     }
 
     @Override
-    public boolean write(Player player, List<Object> packets, boolean together, Consumer<Boolean> done) {
+    public boolean write(UUID player, List<Object> packets, boolean together, Consumer<Boolean> done) {
         queue.add(new Write(List.copyOf(packets), together, done));
         return true;
     }

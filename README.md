@@ -11,7 +11,7 @@ scrolling, sounds and some form controls work in game. A page can also run JavaS
 Below the pages sits a framework that draws any picture on walls and in fullscreen views and reports the player's
 mouse, clicks and keys.
 
-Lumen needs Minestom `2026.10.07-26.2` (Minecraft 26.2) and Java 25. Players need Lumen's resource pack. Lumen builds
+Lumen needs Minestom `2026.12.07a-26.3` (Minecraft 26.3) and Java 25. Players need Lumen's resource pack. Lumen builds
 the pack and can serve it over HTTP itself.
 
 ## Modifications

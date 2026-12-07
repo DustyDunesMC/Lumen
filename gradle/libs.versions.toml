@@ -1,5 +1,5 @@
 [versions]
-minestom = "2026.10.07-26.2"
+minestom = "2026.12.07a-26.3"
 adventure = "5.2.0"
 lombok = "1.18.48"
 junit = "6.1.3"

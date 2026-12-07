@@ -1,18 +1,21 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.send;
 
-import ai.resourcepack.ui.html.css.Selector;
-import ai.resourcepack.ui.framework.api.Canvas;
-import ai.resourcepack.ui.framework.net.MapSender;
-import ai.resourcepack.ui.framework.render.Palette;
-import ai.resourcepack.ui.framework.world.MapWall;
-import org.bukkit.block.BlockFace;
+import net.dustydunes.lumen.html.css.Selector;
+import net.dustydunes.lumen.html.HtmlRenderer;
+import net.dustydunes.lumen.html.Page;
+import net.dustydunes.lumen.html.ScrollCache;
+import net.dustydunes.lumen.html.css.Selector;
+import net.dustydunes.lumen.canvas.Canvas;
+import net.dustydunes.lumen.maps.MapColors;
+import net.dustydunes.lumen.encoding.Palette;
+import net.dustydunes.lumen.maps.MapWall;
+import net.minestom.server.instance.block.BlockFace;
 
 import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.logging.Logger;
 
 /**
  * What a notch of the wheel costs the server and the connection, offline (`gradlew tileBench`): a long page on a
@@ -43,7 +46,7 @@ public final class TileBench {
         int runs = Integer.getInteger("runs", 5);
         int notches = Integer.getInteger("notches", 12);
         Page page = Page.load(Path.of(args[0]).toAbsolutePath(), new Page.Loader(false, null));
-        Palette palette = new Palette(RenderBench::mapColour);
+        Palette palette = MapColors.palette(true);
         List<Mode> modes = List.of(new Mode("row, moved", 128 / SCALE, true), new Mode("row, whole", 128 / SCALE, false),
                 new Mode("80 px, whole", 80, false));
         List<List<Notch>> all = new ArrayList<>();
@@ -80,7 +83,7 @@ public final class TileBench {
         MapWall wall = new MapWall(null, 0, 100, 0, BlockFace.NORTH, COLS, ROWS, 5000);
         RecordingWire client = new RecordingWire(wall);
         client.deflate = true;
-        MapSender sender = new MapSender(client, Integer.MAX_VALUE, Logger.getAnonymousLogger());
+        MapSender sender = new MapSender(client, Integer.MAX_VALUE);
         sender.update(List.of(new MapSender.Assignment(RecordingWire.player(), wall, canvas, Canvas.Encoding.HI)));
         HtmlRenderer.Frame open = HtmlRenderer.render(page, W, H, SCALE, 0, Selector.State.NONE);
         canvas.draw(open.image(), 0, 0);

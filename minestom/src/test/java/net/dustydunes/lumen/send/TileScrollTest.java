@@ -1,11 +1,15 @@
-package ai.resourcepack.ui.html;
+package net.dustydunes.lumen.send;
 
-import ai.resourcepack.ui.html.css.Selector;
-import ai.resourcepack.ui.framework.api.Canvas;
-import ai.resourcepack.ui.framework.net.MapSender;
-import ai.resourcepack.ui.framework.render.Palette;
-import ai.resourcepack.ui.framework.world.MapWall;
-import org.bukkit.block.BlockFace;
+import net.dustydunes.lumen.html.css.Selector;
+import net.dustydunes.lumen.html.HtmlRenderer;
+import net.dustydunes.lumen.html.Page;
+import net.dustydunes.lumen.html.ScrollCache;
+import net.dustydunes.lumen.html.css.Selector;
+import net.dustydunes.lumen.canvas.Canvas;
+import net.dustydunes.lumen.maps.MapColors;
+import net.dustydunes.lumen.encoding.Palette;
+import net.dustydunes.lumen.maps.MapWall;
+import net.minestom.server.instance.block.BlockFace;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,7 +22,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -37,13 +40,13 @@ class TileScrollTest {
 
     static {
         try {
-            LONG = Page.load(Path.of("src/test/resources/scroll/long.html").toAbsolutePath(), new Page.Loader(false, null));
+            LONG = Page.load(Path.of("core/src/test/resources/scroll/long.html").toAbsolutePath(), new Page.Loader(false, null));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
-    private final Palette palette = new Palette(RenderBench::mapColour);
+    private final Palette palette = MapColors.palette(true);
     private Canvas canvas;
     private RecordingWire client;
     private MapSender sender;
@@ -65,7 +68,7 @@ class TileScrollTest {
         canvas = new Canvas(palette, COLS, ROWS);
         MapWall wall = new MapWall(null, 0, 100, 0, BlockFace.NORTH, COLS, ROWS, 5000);
         client = new RecordingWire(wall);
-        sender = new MapSender(client, Integer.MAX_VALUE, Logger.getAnonymousLogger());
+        sender = new MapSender(client, Integer.MAX_VALUE);
         sender.update(List.of(new MapSender.Assignment(RecordingWire.player(), wall, canvas, encoding)));
         // Part way down, so the view can go up three rows and down three.
         at = 4 * ROW;

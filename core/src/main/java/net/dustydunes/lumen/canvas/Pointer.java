@@ -14,8 +14,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * caret, nothing, or a cursor of the server's own. Each is one glyph of the pack's pointer font, drawn so its
  * hot pixel ({@link #hotX}, {@link #hotY}) is where the pointer points.
  *
- * <p>The server's own cursors are the PNGs in {@code plugins/MCGUI/cursors/}, put in the pack when UI
- * Engine starts and named by their file name ({@code sword.png} is {@link #custom custom("sword")}). A page
+ * <p>The server's own cursors are the pictures registered with {@code PackBuilder.cursor}, put in the pack
+ * when it is built and named as registered ({@code cursor("sword", ...)} is {@link #custom custom("sword")}). A page
  * asks for one with CSS: {@code cursor: url(sword.png) 4 0, pointer}, the hot pixel in the picture's own
  * pixels, and the keyword after it for a server without that cursor. A picture 16 pixels tall is the arrow's
  * size; one up to 32 is drawn bigger, and a taller one is scaled to 32.

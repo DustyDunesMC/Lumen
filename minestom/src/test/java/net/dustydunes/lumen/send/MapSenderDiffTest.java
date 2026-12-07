@@ -1,4 +1,4 @@
-package ai.resourcepack.ui.framework.net;
+package net.dustydunes.lumen.send;
 
 import org.junit.jupiter.api.Test;
 

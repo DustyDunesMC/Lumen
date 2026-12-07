@@ -1,20 +1,17 @@
-package ai.resourcepack.ui.framework.net;
+package net.dustydunes.lumen.send;
 
-import ai.resourcepack.ui.framework.api.Canvas;
-import ai.resourcepack.ui.framework.render.Palette;
-import ai.resourcepack.ui.framework.world.MapWall;
-import org.bukkit.block.BlockFace;
-import org.bukkit.entity.Player;
+import net.dustydunes.lumen.canvas.Canvas;
+import net.dustydunes.lumen.encoding.Palette;
+import net.dustydunes.lumen.maps.MapWall;
+import net.minestom.server.instance.block.BlockFace;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Proxy;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -32,12 +29,12 @@ class MapSenderHeldTest {
     private Client client;
     private MapSender sender;
     private Canvas page;
-    private final Player player = player();
+    private final UUID player = player();
 
     @BeforeEach
     void open() {
         client = new Client();
-        sender = new MapSender(client, Integer.MAX_VALUE, Logger.getAnonymousLogger());
+        sender = new MapSender(client, Integer.MAX_VALUE);
         page = new Canvas(PALETTE, COLS, ROWS);
         page.draw(noise(), W, H, 0, 0);
     }
@@ -56,7 +53,7 @@ class MapSenderHeldTest {
     void notAfterAReset() {
         show();
         leave();
-        sender.reset(player.getUniqueId());
+        sender.reset(player);
         assertEquals(COLS * ROWS, show());
     }
 
@@ -86,13 +83,13 @@ class MapSenderHeldTest {
     /** What an open trace says the client holds: nothing at first, the page once shown and after leaving, nothing after a reset. */
     @Test
     void heldCountsTheMapsTheClientHas() {
-        assertEquals(0, sender.held(player.getUniqueId()));
+        assertEquals(0, sender.held(player));
         show();
-        assertEquals(COLS * ROWS, sender.held(player.getUniqueId()));
+        assertEquals(COLS * ROWS, sender.held(player));
         leave();
-        assertEquals(COLS * ROWS, sender.held(player.getUniqueId()), "kept for a reopen");
-        sender.reset(player.getUniqueId());
-        assertEquals(0, sender.held(player.getUniqueId()));
+        assertEquals(COLS * ROWS, sender.held(player), "kept for a reopen");
+        sender.reset(player);
+        assertEquals(0, sender.held(player));
     }
 
     /** A new view's wall at the same ids, given [page]: tiles sent until it is delivered. */
@@ -127,14 +124,8 @@ class MapSenderHeldTest {
         return px;
     }
 
-    private static Player player() {
-        UUID id = UUID.randomUUID();
-        return (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class}, (self, m, args) -> switch (m.getName()) {
-            case "getUniqueId" -> id;
-            case "hashCode" -> id.hashCode();
-            case "equals" -> self == args[0];
-            default -> null;
-        });
+    private static UUID player() {
+        return UUID.randomUUID();
     }
 
     /** One connection's frames: never re-pointed. */
@@ -151,10 +142,10 @@ class MapSenderHeldTest {
 
         @Override public Object patch(int mapId, int x, int y, int w, int h, byte[] colors) { return mapId; }
         @Override public Object repoint(MapWall wall, int tile, int mapId) { return null; }
-        @Override public Frames frames(Player player) { return connection; }
+        @Override public Frames frames(UUID player) { return connection; }
 
         @Override
-        public boolean write(Player player, List<Object> packets, boolean together, Consumer<Boolean> done) {
+        public boolean write(UUID player, List<Object> packets, boolean together, Consumer<Boolean> done) {
             sent += new ArrayList<>(packets).size();
             queue.add(done);
             return true;

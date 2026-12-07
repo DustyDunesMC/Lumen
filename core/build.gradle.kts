@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    implementation(libs.jsoup)
+    api(libs.jsoup)
     implementation(libs.jsvg)
 
     testImplementation(libs.gson)

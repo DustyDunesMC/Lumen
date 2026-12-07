@@ -24,8 +24,9 @@ header. The copyright notice is in `NOTICE.md`, which stays unchanged.
 | `scripts/` | `lumen-scripts` | The JavaScript canvas engine (Rhino and Babel) | `lumen-core`, Rhino |
 | `examples/` | not published | A runnable Minestom demo server and the example pages | `lumen-minestom`, `lumen-scripts`, Minestom, Logback |
 
-Lumen builds against `net.minestom:minestom:2026.10.07-26.2` and the test kit `net.minestom:testing:2026.10.07-26.2`
-from Maven Central. Both coordinates match the downloaded POM and sources. Minestom brings Adventure 5.2.0, so
+Lumen builds against `net.minestom:minestom:2026.12.07a-26.3` and the test kit `net.minestom:testing:2026.12.07a-26.3`
+from Maven Central. Phases 0 and 1 started on `2026.10.07-26.2`, and phase 2 moved to 26.3 before any code used
+Minestom. Both coordinates match the downloaded POM and sources. Minestom brings Adventure 5.2.0, so
 MiniMessage is pinned to 5.2.0 as well.
 
 ## Project files
@@ -103,18 +104,19 @@ The host gives `Page` its web cache folder, which upstream kept in `plugins/MCGU
 | `api/Cpu.java` | move | `core` (`cpu`) | The one pool for CPU-heavy work. The renderer uses it |
 | `api/Pointer.java` | move | `core` (`canvas`) | Pointer glyphs, which the pack builder needs |
 | `api/HoverLayers.java` | move | `core` (`canvas`) | An interface with no Bukkit. `LayerSet` implements it |
-| `api/Click.java`, `api/Key.java`, `api/CloseReason.java` | move | `minestom` | Input types for the view API |
+| `api/Click.java` | move | `minestom` (`input`) | Which mouse button. Done in phase 2 |
+| `api/Key.java`, `api/CloseReason.java` | move | `minestom` | Input types for the view API |
 | `api/HudParts.java` | drop | | It chose which HUD parts the packet filter hid. The pack's shader hides the HUD in a view |
 | `api/UIFramework.java` | rewrite | `minestom` (`Lumen`) | The `Lumen` instance has `canvas`, `placeWall` and `openView` |
 | `api/View.java`, `api/ViewContent.java`, `api/ViewOptions.java` | rewrite | `minestom` | The same semantics on Minestom types. `ViewOptions.hud` goes with HUD hiding |
-| `api/WallContent.java`, `api/WallScreen.java` | rewrite | `minestom` (`WallContent`, `Wall`) | The same semantics, with Minestom `Player`s as viewers |
-| `net/MapSender.java` | rewrite | `minestom` | Keeps dirty rectangles, the byte budget, frame re-pointing, map pooling and its own thread. It sends with Minestom's `Player.sendPacket` and `CachedPacket` instead of writing to netty |
-| `net/Wire.java` | rewrite | `minestom` | Stays as the interface tests use to record what the sender writes |
-| `net/ServerWire.java` | rewrite | `minestom` | The `Wire` that writes to Minestom players |
-| `net/SharedCompression.java` | rewrite | `minestom` | Minestom's `CachedPacket` replaces it. `PacketSendingUtils.sendGroupedPacket` frames and compresses a packet once and sends the same bytes to every player in the group |
+| `api/WallContent.java`, `api/WallScreen.java` | rewrite | `minestom` (`wall.WallContent`, `wall.Wall`) | The same semantics, with Minestom `Player`s as viewers. Callbacks run under Lumen's lock, from its tick task or the acting player's tick thread, where upstream ran them on the server thread. Done in phase 2 |
+| `net/MapSender.java` | move | `minestom` (`send`) | Moved with the smallest edits: players are UUIDs, logging is SLF4J, the open trace hook waits for phase 4, and the wire can say a player is full. Dirty rectangles, the byte budget, frame re-pointing, map pooling and its own thread are unchanged. Done in phase 2 |
+| `net/Wire.java` | move | `minestom` (`send`) | Players are UUIDs, and `full` lets a wire hold the sender back. Done in phase 2 |
+| `net/ServerWire.java` | rewrite | `minestom` (`send.MinestomWire`, `send.PlayerOutbox`) | Writes through `Player.sendPackets`. Minestom says nothing once bytes are written, so each batch of patches is followed by a ping of Lumen's own and counts as in flight until its pong. Done in phase 2 |
+| `net/SharedCompression.java` | drop | | Minestom's `CachedPacket` replaces it: `MinestomWire` makes a patch more than one player is sent once, as a `CachedPacket`, which Minestom frames and compresses once. Done in phase 2 |
 | `net/Pipeline.java` | rewrite | `minestom` | No netty handlers. A packet listener reads rotations, the sender re-points frames per player, and per-player sends hide a seated player's inventory and keep particles from an overlay's player |
 | `net/Nms.java`, `net/Reflect.java`, `net/Names.java` | drop | | Reflection into Spigot and Paper. Minestom exposes its packets and entities directly |
-| `net/ClientVersion.java`, `net/ViaVersionState.java` | drop | | They track ViaVersion on Paper connections. Minestom speaks 26.2, and the handshake gives a client's version if Lumen ever needs it |
+| `net/ClientVersion.java`, `net/ViaVersionState.java` | drop | | They track ViaVersion on Paper connections. Minestom speaks one version (26.3), and the handshake gives a client's version if Lumen ever needs it |
 | `net/Hud.java`, `net/HudPackets.java`, `net/HudWire.java`, `net/OwnBars.java` | drop | | HUD hiding by packet interception. The pack's shader hides the HUD in views |
 | `pack/Shaders.java` | move | `core` (`pack`) | With every dialect upstream ships (1.21.11, 26.1, 26.2, 26.3) |
 | `pack/ResourcePack.java` | rewrite | `core` (`PackBuilder`, `ResourcePack`), `minestom` (delivery) | Building the pack (shaders, pointer font, sounds, cursors) splits from sending it and tracking who has it. `PackBuilder` takes sounds and cursors as bytes and pictures instead of reading folders, and `ResourcePack` is the zip and its SHA-1. The asset namespace and overlay prefix are `lumen` instead of `uiengine`. The upload to resourcepack.ai's host goes |
@@ -123,12 +125,12 @@ The host gives `Page` its web cache folder, which upstream kept in `plugins/MCGU
 | `pack/ForeignShaders.java`, `pack/MergeCheck.java`, `pack/Siblings.java`, `pack/SiblingShaders.java`, `pack/OnTop.java`, `pack/JoinOrder.java`, `pack/PackFetch.java` | drop | | They merge with and watch other Bukkit plugins' packs. A Lumen host merges the pack bytes itself |
 | `platform/Platform.java` | drop | | Differences between Spigot and Paper |
 | `platform/Threads.java` | drop | | Folia and the Bukkit scheduler. Lumen uses Minestom's scheduler and acquirables |
-| `platform/Bedrock.java` | rewrite | `minestom` | A `Predicate<Player>` hook that says whether a player can see walls and views |
+| `platform/Bedrock.java` | rewrite | `minestom` (`Lumen.Builder.canSee`) | A `Predicate<Player>` hook that says whether a player can see walls and views. Done in phase 2 for walls |
 | `render/Palette.java`, `render/SymbolHash.java` | move | `core` (`encoding`) | The map color table and its encodings |
 | `render/BuilderMark.java` | move | `core` (`encoding`) | The mcgui.dev mark, behind the `builder-mark` option (on by default). mcgui.dev's reader depends on its hash and tag, so they must not change |
-| `world/MapWall.java` | rewrite | `minestom` | Item frames that exist only on clients, sent per viewer as packets |
-| `world/MapPool.java` | move | `minestom` | No Bukkit |
-| `world/Walls.java` | rewrite | `minestom` | Placed walls, crosshair aim, clicks, scrolling and view distance |
+| `world/MapWall.java` | rewrite | `minestom` (`maps.MapWall`, `maps.FramePackets`) | Item frames that exist only on clients, sent per viewer as packets with ids from `Entity.generateId`. A frame sent afresh shows the map the sender points it at, which upstream's netty handler did. Placed walls done in phase 2; a view's frames, camera and signature come in phase 3 |
+| `world/MapPool.java` | move | `minestom` (`maps`) | No Bukkit. Done in phase 2 |
+| `world/Walls.java` | rewrite | `minestom` (`walls.Walls`, `walls.PlacedWall`, `listeners.WallInputListener`, `listeners.ConnectionListener`) | Placed walls, crosshair aim, clicks, scrolling and view distance. A block hides a pixel when it is `solid()`, where upstream traced collision shapes. Done in phase 2; hiding walls in a seated player's view comes with views |
 | `world/Views.java` | rewrite | `minestom` | Client-pointer views and overlays only. The armor-stand camera, the mannequin camera and the server-placed pointer go with the no-pack fallback |
 | `world/PrivateView.java` | rewrite | `minestom` | Hides entities and walls in a seated player's way |
 | `world/LayerSet.java` | move | `minestom` | Hover layers. No Bukkit |
@@ -173,7 +175,7 @@ with their Gradle tasks.
 | `html/**` tests and benches (`BandsTest`, `RepaintTest`, `RenderSamples`, `RenderBench`, `StyleBench`, `Torture`, `TortureCases`, `HtmlFuzz`, `RenderDiff`, `AllocBench`, `TileBench`, `HoverCost`, `LoadBench` and the rest) | move to `core` | They test the renderer. `TileBench`, `TileScrollTest` and `RecordingWire` drive `MapSender`, so they move with it to `minestom` in phase 2 |
 | `framework/api/*Test`, `framework/render/*Test`, `framework/pack/ShadersTest`, `PackServerTest` | move to `core` | They test the canvas, palette, shaders and pack server. `ShadersTest` builds the pack with `PackBuilder` and reads JSON with Gson, now a test dependency |
 | `framework/pack/ForeignShadersTest`, `MergeCheckTest`, `OnTopTest`, `RemergeTest`, `ShaderCodeTest`, `SiblingShadersTest`, `TestPacks` | drop | The code they test is dropped |
-| `framework/net/MapSender*Test`, `MapPoolTest` | move to `minestom` | They test the sender through the recording `Wire` |
+| `framework/net/MapSender*Test`, `MapPoolTest` | move to `minestom` | They test the sender through the recording `Wire`. Done in phase 2, with `TileScrollTest`, `TileBench` (`:lumen-minestom:tileBench`) and `RecordingWire`, which drive the sender too |
 | `framework/net/ViaVersionStateTest`, `com/viaversion/.../ViaChannelHandler.java` | drop | ViaVersion support is dropped |
 | `framework/world/LayerSetTest`, `MouseStepsTest`, `framework/OpenTraceTest` | move to `minestom` | |
 | Top-level tests (`SessionRig`, `FirstPicturesTest`, `SharedPictureTest`, `PersonalShareTest`, `ClientHoversTest`, `FormsTest`, `PageStoreTest`, `ScriptTest`, the benches) | move to `minestom` | They drive `Session`. `SessionRig` runs sessions without a server |
@@ -189,6 +191,7 @@ with their Gradle tasks.
 |---|---|
 | 0. Plan and skeleton | Done |
 | 1. `core` | Done. The renderer, canvas, CPU pool, encodings, shaders, pack builder and pack server are in `core`, with no Minestom or Bukkit imports. Their 157 tests pass, and `renderSamples` and the bench tasks run as `:lumen-core:` tasks. Tests and benches run from the repository root, where the example pages are. The rest of upstream's code is still in `src/`, outside the build, until its phase moves it |
+| 2. Walls | Done. `Lumen` (builder, tick task, the credit in its startup line), placed walls with client-only frames, the map sender on Minestom with ping-based back-pressure, map colours from Minestom's data, crosshair aim, clicks, the scroll wheel, view distance, and enough pack delivery to see a wall: the pack served on port 25602 and sent with `Lumen.sendPack`, and who has it loaded. Headless tests cover the wire, the walls' packets and input. The demo server (`./gradlew :examples:run`) puts a test picture on a wall. Not yet checked in a client |
 
 ## Settings
 
@@ -210,9 +213,14 @@ These settings stay: `live-reload`, `builder-mark`, `allow-web`, `allow-private-
 `screens.max-bytes-per-second-per-player`, `screens.view-distance`, `screens.reach`, `screens.dither`,
 `cpu-threads` and `map-id-base`.
 
+Builder options so far (phase 2): `screens.max-bytes-per-second-per-player` is `bytesPerSecondPerPlayer`,
+`screens.view-distance` is `viewDistance`, `screens.reach` is `reach`, `screens.dither` is `dither`, `cpu-threads` is
+`cpuThreads`, `map-id-base` is `mapIdBase`, `resource-pack.bind`, `port` and `public-url` are `packServer`
+(`PackServerOptions`), `resource-pack.required` is `packRequired` and `resource-pack.prompt` is `packPrompt`.
+
 ## What the Minestom sources show
 
-These come from reading the `2026.10.07-26.2` sources.
+These come from reading the `2026.10.07-26.2` sources, and were checked again in the `2026.12.07a-26.3` sources.
 
 - **Client packets run on the player's tick.** `PlayerSocketConnection.processPackets` queues each play packet with
   `Player.addPacketToQueue`, and `Player.interpretPacketQueue` handles the queue during the player's tick. Only a
@@ -227,6 +235,15 @@ These come from reading the `2026.10.07-26.2` sources.
   arrive as `PlayerResourcePackStatusEvent`.
 - **Test kit.** `net.minestom.testing` has `Env`, `EnvTest`, `TestConnection` and `Collector` for headless tests of
   events and sent packets.
+- **26.3 left clicks.** The 26.3 client reports a left click with `ClientPunchPacket`, and `ClientAnimationPacket` is
+  gone. Minestom calls `PlayerHandAnimationEvent` before every swing, so walls and views read left clicks from that
+  event.
+- **26.3 teleport confirms.** `ClientTeleportConfirmPacket` carries the player's position, and Minestom calls
+  `PlayerMoveEvent` when it differs from where the server sent them. Views wait for the seat teleport's confirm before
+  they trust rotations, so phase 3 has to tell that move from a real one.
+- **26.3 post effects.** `PostEffectsPacket` sets the post effects the client runs. Upstream switched the overlay's
+  kept-world effect on with a glowing entity at the eye. Phase 3 can try this packet instead, which only a 26.3 client
+  can confirm.
 
 ## Open questions
 
@@ -243,5 +260,5 @@ The phase summaries repeat these and record the answers.
    used the mannequin camera and the server-placed pointer. Lumen drops that with the no-pack fallback. Proposal: the
    view refuses to open, and the caller gets the reason.
 4. **The arcade and atlas examples.** Both are Bukkit plugins, dropped for now. Either can be ported if wanted.
-5. **Client versions.** Minestom speaks 26.2 only. The pack still ships every dialect from 1.21.11 to 26.3 for servers
-   behind a translating proxy, but only 26.2 can be tested directly.
+5. **Client versions.** Minestom speaks 26.3 only. The pack still ships every dialect from 1.21.11 to 26.3 for servers
+   behind a translating proxy, but only 26.3 can be tested directly.

@@ -1,14 +1,12 @@
-package ai.resourcepack.ui.framework.net;
+package net.dustydunes.lumen.send;
 
-import ai.resourcepack.ui.framework.api.Canvas;
-import ai.resourcepack.ui.framework.render.Palette;
-import ai.resourcepack.ui.framework.world.MapPool;
-import ai.resourcepack.ui.framework.world.MapWall;
-import org.bukkit.block.BlockFace;
-import org.bukkit.entity.Player;
+import net.dustydunes.lumen.canvas.Canvas;
+import net.dustydunes.lumen.encoding.Palette;
+import net.dustydunes.lumen.maps.MapPool;
+import net.dustydunes.lumen.maps.MapWall;
+import net.minestom.server.instance.block.BlockFace;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Proxy;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -20,7 +18,6 @@ import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -40,7 +37,7 @@ class MapPoolTest {
     private final List<MapWall> walls = new ArrayList<>();
     private final List<Canvas> canvases = new ArrayList<>();
     private final Client client = new Client();
-    private final Player player = player();
+    private final UUID player = player();
     private MapSender sender;
 
     private void walls(int n) {
@@ -58,7 +55,7 @@ class MapPoolTest {
             canvases.add(canvas);
             out.add(new MapSender.Assignment(player, wall, canvas, Canvas.Encoding.HI));
         }
-        sender = new MapSender(client, bytesPerSecond, Logger.getAnonymousLogger());
+        sender = new MapSender(client, bytesPerSecond);
         sender.update(out);
     }
 
@@ -288,14 +285,8 @@ class MapPoolTest {
         return px;
     }
 
-    private static Player player() {
-        UUID id = UUID.randomUUID();
-        return (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class}, (self, m, args) -> switch (m.getName()) {
-            case "getUniqueId" -> id;
-            case "hashCode" -> id.hashCode();
-            case "equals" -> self == args[0];
-            default -> null;
-        });
+    private static UUID player() {
+        return UUID.randomUUID();
     }
 
     /** One client of many walls: which map each frame shows and each map's colours, a write at a time. */
@@ -325,7 +316,7 @@ class MapPoolTest {
         }
 
         @Override
-        public Frames frames(Player player) {
+        public Frames frames(UUID player) {
             return new Frames() {
                 @Override
                 public int[] pointing(MapWall w) {
@@ -340,7 +331,7 @@ class MapPoolTest {
         }
 
         @Override
-        public boolean write(Player player, List<Object> packets, boolean together, Consumer<Boolean> done) {
+        public boolean write(UUID player, List<Object> packets, boolean together, Consumer<Boolean> done) {
             queue.add(new Write(List.copyOf(packets), done));
             return true;
         }
