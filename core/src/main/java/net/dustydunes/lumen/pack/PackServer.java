@@ -45,9 +45,9 @@ import java.util.function.Supplier;
  *       player comes from behind a reverse proxy.</li>
  * </ul>
  */
-final class PackServer implements AutoCloseable {
+public final class PackServer implements AutoCloseable {
 
-    static final String PATH = "/pack.zip";
+    public static final String PATH = "/pack.zip";
     static final int WORKERS = 16;
     static final int QUEUE = 512;
     static final int PER_ADDRESS = 6;
@@ -69,7 +69,7 @@ final class PackServer implements AutoCloseable {
      * Listens on {@code bind:port} (every address when {@code bind} is blank)
      * and serves whatever {@code pack} answers at the moment each download starts.
      */
-    PackServer(String bind, int port, Supplier<byte[]> pack) throws IOException {
+    public PackServer(String bind, int port, Supplier<byte[]> pack) throws IOException {
         this.pack = pack;
         socket = new ServerSocket();
         socket.setReuseAddress(true);
@@ -80,15 +80,15 @@ final class PackServer implements AutoCloseable {
             throw e;
         }
         workers = new ThreadPoolExecutor(WORKERS, WORKERS, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(QUEUE),
-                daemon("MCGUI-pack"), new ThreadPoolExecutor.AbortPolicy());
+                daemon("Lumen-pack"), new ThreadPoolExecutor.AbortPolicy());
         workers.allowCoreThreadTimeOut(true);
-        watchdog = Executors.newSingleThreadScheduledExecutor(daemon("MCGUI-pack-watchdog"));
+        watchdog = Executors.newSingleThreadScheduledExecutor(daemon("Lumen-pack-watchdog"));
         watchdog.scheduleWithFixedDelay(this::enforceDeadlines, 1, 1, TimeUnit.SECONDS);
-        daemon("MCGUI-pack-accept").newThread(this::accept).start();
+        daemon("Lumen-pack-accept").newThread(this::accept).start();
     }
 
     /** The port it listens on. */
-    int port() {
+    public int port() {
         return socket.getLocalPort();
     }
 
