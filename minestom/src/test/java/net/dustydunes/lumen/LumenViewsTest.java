@@ -11,9 +11,11 @@ import net.dustydunes.lumen.view.ViewContent;
 import net.dustydunes.lumen.view.ViewOptions;
 import net.kyori.adventure.resource.ResourcePackStatus;
 import net.minestom.server.coordinate.Pos;
+import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.PlayerHand;
+import net.minestom.server.entity.RelativeFlags;
 import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.player.PlayerHandAnimationEvent;
@@ -30,6 +32,7 @@ import net.minestom.server.network.packet.client.play.ClientTeleportConfirmPacke
 import net.minestom.server.network.packet.client.play.ClientTickEndPacket;
 import net.minestom.server.network.packet.server.common.PingPacket;
 import net.minestom.server.network.packet.server.play.MapDataPacket;
+import net.minestom.server.network.packet.server.play.PlayerPositionAndLookPacket;
 import net.minestom.server.network.packet.server.play.SpawnEntityPacket;
 import net.minestom.server.network.packet.server.play.WindowItemsPacket;
 import net.minestom.server.potion.PotionEffect;
@@ -72,10 +75,14 @@ class LumenViewsTest {
             Player player = connection.connect(env.createFlatInstance(), STANDING);
             loadPack(player);
             Collector<SpawnEntityPacket> spawned = connection.trackIncoming(SpawnEntityPacket.class);
+            Collector<PlayerPositionAndLookPacket> teleports = connection.trackIncoming(PlayerPositionAndLookPacket.class);
 
             View view = lumen.openView(player, new Recording(lumen.canvas(4, 3)), ViewOptions.DEFAULT);
             awaitShown(env, view);
 
+            PlayerPositionAndLookPacket seat = teleports.collect().getLast();
+            assertEquals(0, seat.flags() & RelativeFlags.DELTA_COORD, "the seat stops the client dead, or its velocity carries the eye off the flag");
+            assertEquals(Vec.ZERO, seat.delta());
             Pos eye = player.getPosition().add(0, 1.62, 0);
             assertTrue(flagged(eye.x()) || flagged(eye.z()), "the eye is on the flag along the picture's axis: " + eye);
             assertEquals(GameMode.ADVENTURE, player.getGameMode());

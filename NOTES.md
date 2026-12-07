@@ -1695,6 +1695,10 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
     the teleport to the seat are each their own packet in Minestom, and applied a frame apart the client's view zoomed
     in and out as a view opened (the screen flickered in the first 26.3 test). Upstream wrote the abilities and
     attributes in one write for the same reason.
+  - **Every seat teleport passes a zero velocity.** Minestom's `teleport(Pos)` adds `DELTA_COORD`, which keeps the
+    client's velocity (Paper's teleport, which upstream used, zeroes it). A player on the ground always has a little
+    (gravity's pull each tick, or a step), and it carried their eye off the flagged spot for a few ticks after the
+    seat: the view went on and off until the server had put them back each time (seen in a vanilla 26.3 client).
   - **A fullscreen view seats its player as it is revealed, not as it opens.** Upstream changed the game mode, hotbar
     and invisibility at open, and a 16 × 9 picture takes a third of a second or more to send, so the client showed the
     HUD change (hearts and hunger coming in) and an empty hotbar over the world before the view. A kept overlay still

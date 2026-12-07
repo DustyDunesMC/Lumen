@@ -19,6 +19,7 @@ import net.dustydunes.lumen.view.View;
 import net.dustydunes.lumen.view.ViewContent;
 import net.dustydunes.lumen.view.ViewOptions;
 import net.minestom.server.coordinate.Pos;
+import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
@@ -368,7 +369,7 @@ public final class Views {
         this.wire.bundled(player, () -> {
             view.hold.seat(player);
             view.hold.hold(player);
-            player.teleport(view.seat.withView(0, 0), null, RelativeFlags.VIEW);
+            player.teleport(view.seat.withView(0, 0), Vec.ZERO, null, RelativeFlags.VIEW);
             this.signature(view);
             view.frames.showSignature();
             view.entities.showGlow();
@@ -460,7 +461,10 @@ public final class Views {
     /**
      * A fullscreen view's picture is out: its frames appear, the pointer with them, and the player is seated, held and put
      * on the seat, their eye on the flagged spot from the first frame after the teleport, looking at the picture's centre.
-     * All in one bundle, so the client switches to the view in one frame. Seated only now, not as the view opens: the
+     * All in one bundle, so the client switches to the view in one frame. The teleport stops them dead: Minestom's keeps
+     * the client's velocity unless it is given one, and a player standing on the ground always has some (gravity's pull,
+     * or a step), which carried their eye off the flagged spot for a few ticks and the view went on and off until the
+     * server had put them back each time. Seated only now, not as the view opens: the
      * picture takes a while to send, and meanwhile their client would show the change of game mode (hearts and hunger
      * coming), an empty hotbar and the world, before the view.
      */
@@ -479,7 +483,7 @@ public final class Views {
             this.resendTurnHint(view);
             view.hold.seat(player);
             view.hold.hold(player);
-            player.teleport(view.seat.withView(view.refYaw, 0));
+            player.teleport(view.seat.withView(view.refYaw, 0), Vec.ZERO);
         });
         view.entities.keepOutOfTurbo();
     }
@@ -487,7 +491,7 @@ public final class Views {
     /**
      * A held player's client still moves them when something pushes them: an entity overlapping them (their client
      * pushes itself away) or a piston. So everything living that comes near is hidden from them, and if their client
-     * reports them anywhere but the seat all the same, they are put back with their rotation left alone. Far from the
+     * reports them anywhere but the seat all the same, they are put back and stopped, their rotation left alone. Far from the
      * seat, something sent them away that Lumen never heard of: they get up where they were sent.
      */
     private void keepStill(OpenView view) {
@@ -506,7 +510,7 @@ public final class Views {
             return;
         }
 
-        if (at.x() != view.seat.x() || at.y() != view.seat.y() || at.z() != view.seat.z()) player.teleport(view.seat.withView(0, 0), null, RelativeFlags.VIEW);
+        if (at.x() != view.seat.x() || at.y() != view.seat.y() || at.z() != view.seat.z()) player.teleport(view.seat.withView(0, 0), Vec.ZERO, null, RelativeFlags.VIEW);
     }
 
     /**
