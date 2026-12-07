@@ -1,9 +1,10 @@
-package ai.resourcepack.ui.framework.world;
+package net.dustydunes.lumen.views;
 
-import ai.resourcepack.ui.framework.api.Canvas;
-import ai.resourcepack.ui.framework.api.HoverLayers;
-import ai.resourcepack.ui.framework.pack.Shaders;
-import ai.resourcepack.ui.framework.render.Palette;
+import net.dustydunes.lumen.canvas.Canvas;
+import net.dustydunes.lumen.maps.MapWall;
+import net.dustydunes.lumen.canvas.HoverLayers;
+import net.dustydunes.lumen.pack.Shaders;
+import net.dustydunes.lumen.encoding.Palette;
 
 import java.util.ArrayList;
 import java.util.HashMap;
