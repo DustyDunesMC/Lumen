@@ -229,7 +229,7 @@ public final class Torture {
         private static String painters() {
             StringBuilder b = new StringBuilder();
             for (var e : Thread.getAllStackTraces().entrySet()) {
-                if (!e.getKey().getName().startsWith("MCGUI-cpu-")) continue;
+                if (!e.getKey().getName().startsWith("Lumen-cpu-")) continue;
                 StackTraceElement[] st = e.getValue();
                 if (java.util.Arrays.stream(st).noneMatch(f -> f.getClassName().startsWith("net.dustydunes.lumen"))) continue;
                 b.append(" | band @ ").append(frames(st));
