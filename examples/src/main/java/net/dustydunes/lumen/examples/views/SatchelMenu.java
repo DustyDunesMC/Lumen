@@ -19,9 +19,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A satchel, as an overlay: a broad stroke of black ink across the middle of the screen holding a row of item tiles and
- * the chosen item's details, and round it the world as it was when it opened, blurred and darkened by the canvas's tint.
- * Everything outside the stroke is transparent, so only the maps it covers are sent. A/D or W/S choose, Space uses, and
+ * A satchel, as an overlay: a broad panel of black laid on with a dry brush, holding a row of item slots in wooden frames
+ * and the chosen item's details, and round it the world as it was when it opened, blurred and darkened by the canvas's tint.
+ * Everything outside the panel is transparent, so only the maps it covers are sent. A/D or W/S choose, Space uses, and
  * sneaking or the Close prompt closes it.
  */
 public final class SatchelMenu implements ViewContent {
@@ -113,7 +113,7 @@ public final class SatchelMenu implements ViewContent {
     private void draw() {
         BufferedImage image = new BufferedImage(this.canvas.width(), this.canvas.height(), BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = Ink.begin(image);
-        Ink.patch(g, 420, 190, 1210, 640, 7, Ink.NIGHT);
+        Ink.panel(g, 400, 190, 1250, 640, 7, new Color(0x080706), new Color(0x1A1715));
 
         g.setFont(Fonts.condensed(104));
         g.setColor(Ink.BONE);
@@ -123,12 +123,14 @@ public final class SatchelMenu implements ViewContent {
         g.setColor(Ink.ASH);
         String weight = "PROVISIONS  ·  WEIGHT " + this.weight() + " / 30";
         g.drawString(weight, 1560 - g.getFontMetrics().stringWidth(weight), 330);
-        Ink.line(g, 500, 378, 1060, 2, 3, new Color(0x3A332C));
+        g.setColor(Ink.ASH);
+        g.fillRect(500, 378, 1060, 2);
 
         for (int i = 0; i < this.tiles.size(); i++) this.tile(g, i);
         this.details(g);
 
-        Ink.line(g, 500, 650, 1060, 2, 5, new Color(0x3A332C));
+        g.setColor(Ink.ASH);
+        g.fillRect(500, 650, 1060, 2);
         this.prompts(g);
         g.dispose();
 
@@ -140,14 +142,16 @@ public final class SatchelMenu implements ViewContent {
         boolean chosen = i == this.chosen;
         boolean hovered = i == this.hovered;
 
-        g.setColor(chosen ? new Color(0x2B241E) : new Color(0x1C1814));
-        g.fillRect(at.x, at.y, at.width, at.height);
-        int border = chosen ? 5 : 2;
-        g.setColor(chosen ? Ink.BONE : hovered ? Ink.ASH : new Color(0x3F3730));
-        g.fillRect(at.x, at.y, at.width, border);
-        g.fillRect(at.x, at.y + at.height - border, at.width, border);
-        g.fillRect(at.x, at.y, border, at.height);
-        g.fillRect(at.x + at.width - border, at.y, border, at.height);
+        Ink.slot(g, at.x, at.y, at.width, 80 + i, chosen ? new Color(0x26302B) : new Color(0x161B18));
+        if (chosen || hovered) {
+            int inset = Math.max(6, at.width / 14) + 4;
+            int line = chosen ? 4 : 2;
+            g.setColor(chosen ? Ink.BONE : Ink.ASH);
+            g.fillRect(at.x + inset, at.y + inset, at.width - inset * 2, line);
+            g.fillRect(at.x + inset, at.y + at.height - inset - line, at.width - inset * 2, line);
+            g.fillRect(at.x + inset, at.y + inset, line, at.height - inset * 2);
+            g.fillRect(at.x + at.width - inset - line, at.y + inset, line, at.height - inset * 2);
+        }
 
         int cx = at.x + at.width / 2;
         int cy = at.y + at.height / 2 - 10;
@@ -160,7 +164,7 @@ public final class SatchelMenu implements ViewContent {
         g.setFont(Fonts.condensed(40));
         g.setColor(this.left[i] == 0 ? Ink.BLOOD : Ink.BONE);
         String count = "×" + this.left[i];
-        g.drawString(count, at.x + at.width - 18 - g.getFontMetrics().stringWidth(count), at.y + at.height - 18);
+        g.drawString(count, at.x + at.width - 26 - g.getFontMetrics().stringWidth(count), at.y + at.height - 24);
     }
 
     private void details(Graphics2D g) {

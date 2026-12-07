@@ -12,7 +12,6 @@ import net.dustydunes.lumen.view.ViewContent;
 
 import java.awt.BasicStroke;
 import java.awt.Graphics2D;
-import java.awt.Polygon;
 import java.awt.Rectangle;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
@@ -20,9 +19,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A journal, fullscreen: an open book on a dark desk. The left page lists its chapters, the chosen one under a stroke of
- * red ink; the right page is that chapter, written and sketched in ink. The pointer chooses a chapter, and so do W and S
- * with Space; the ledger counts clicks and shows the last key pressed. Sneaking or the last entry closes the book.
+ * A journal, fullscreen: an open book on a dark desk. The left page lists its chapters, the chosen one on a stroke of
+ * black ink and the one under the pointer on a fainter one; the right page is that chapter, written and sketched in ink.
+ * The pointer chooses a chapter, and so do W and S with Space; the ledger counts clicks and shows the last key pressed.
+ * Sneaking or the last entry closes the book.
  */
 public final class JournalView implements ViewContent {
 
@@ -143,24 +143,17 @@ public final class JournalView implements ViewContent {
             boolean chosen = i == this.chosen;
             boolean hovered = i == this.hovered;
             if (i == this.entries.size() - 1) Ink.line(g, 230, at.y - 30, 680, 2, 22, Ink.FADED);
-            if (chosen) Ink.stroke(g, at.x - 16, at.y + 6, 560, at.height - 10, 30 + i, Ink.BLOOD);
+            if (chosen || hovered) Ink.stroke(g, at.x - 40, at.y + 8, 640, at.height - 14, 30 + i, chosen ? Ink.INK : Ink.FADED);
 
             int baseline = at.y + at.height - 24;
-            if (hovered && !chosen) this.marker(g, at.x + 4, baseline - 18);
             g.setFont(Fonts.display(54));
-            g.setColor(chosen ? Ink.BONE : Ink.INK);
-            g.drawString(CHAPTERS.get(i).toUpperCase(), at.x + (hovered && !chosen ? 44 : 20), baseline);
+            g.setColor(chosen || hovered ? Ink.PAPER : Ink.INK);
+            g.drawString(CHAPTERS.get(i).toUpperCase(), at.x + 40, baseline);
         }
 
         g.setFont(Fonts.hand(30));
         g.setColor(Ink.FADED);
         g.drawString("— 11 —", 230, 980);
-    }
-
-    private void marker(Graphics2D g, int x, int y) {
-        Polygon arrow = new Polygon(new int[]{x, x + 26, x}, new int[]{y - 13, y, y + 13}, 3);
-        g.setColor(Ink.INK);
-        g.fillPolygon(arrow);
     }
 
     private void chapter(Graphics2D g) {
