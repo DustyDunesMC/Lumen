@@ -45,6 +45,10 @@ import java.util.List;
  * the pack's {@code text.vsh} never draws text of its colour and opacity. An overlay's switch is a glowing block display
  * at the eye: the game runs the outline post effect, which keeps the world round the panel, only while a glowing entity
  * is drawn, and a display of no size is never culled.
+ *
+ * <p>None of them moves, so none is resynced: Minestom otherwise sends each entity's position and velocity to its
+ * viewers every second whether it moved or not, which Paper, upstream's server, never did for a still one. Each is
+ * synced once, on its first tick, while the view is still opening, and then not for as long as the view lasts.
  */
 final class ViewEntities {
 
@@ -197,6 +201,8 @@ final class ViewEntities {
         Entity entity = new Entity(type);
         entity.setNoGravity(true);
         entity.setAutoViewable(false);
+        entity.setSynchronizationTicks(Integer.MAX_VALUE);
+        entity.synchronizeNextTick();
         setUp.accept(entity);
         if (instance != null) entity.setInstance(instance, at).join();
         this.all.add(entity);

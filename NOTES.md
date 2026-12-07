@@ -1695,6 +1695,11 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
     the teleport to the seat are each their own packet in Minestom, and applied a frame apart the client's view zoomed
     in and out as a view opened (the screen flickered in the first 26.3 test). Upstream wrote the abilities and
     attributes in one write for the same reason.
+  - **A view's entities are never resynced, and a pass's patches go out as one bundle.** Minestom sends every
+    entity's position and velocity to its viewers once a second whether it moved or not (Paper never did for a still
+    one), and the shared server list's updates flicked now and then in a 26.3 client. The pointer, the click target,
+    the notice and an overlay's glowing switch are synced once on their first tick and then not again. Patches went out
+    in one flush but not one bundle, so a change over several maps could show half done for a frame.
   - **Every seat teleport passes a zero velocity.** Minestom's `teleport(Pos)` adds `DELTA_COORD`, which keeps the
     client's velocity (Paper's teleport, which upstream used, zeroes it). A player on the ground always has a little
     (gravity's pull each tick, or a step), and it carried their eye off the flagged spot for a few ticks after the

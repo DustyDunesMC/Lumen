@@ -31,6 +31,7 @@ import net.minestom.server.network.packet.client.play.ClientPunchPacket;
 import net.minestom.server.network.packet.client.play.ClientTeleportConfirmPacket;
 import net.minestom.server.network.packet.client.play.ClientTickEndPacket;
 import net.minestom.server.network.packet.server.common.PingPacket;
+import net.minestom.server.network.packet.server.play.EntityPositionSyncPacket;
 import net.minestom.server.network.packet.server.play.MapDataPacket;
 import net.minestom.server.network.packet.server.play.PlayerPositionAndLookPacket;
 import net.minestom.server.network.packet.server.play.SpawnEntityPacket;
@@ -94,6 +95,23 @@ class LumenViewsTest {
             assertTrue(player.isInvisible(), "the invisible flag is what makes the client leave out the first-person arm");
             long frames = spawned.collect().stream().filter(packet -> packet.type() == net.minestom.server.entity.EntityType.GLOW_ITEM_FRAME).count();
             assertEquals(12, frames, "a frame a tile, in the camera's block");
+        }
+    }
+
+    @Test
+    void aViewsStillEntitiesAreNotResyncedWhileItIsOpen(Env env) {
+        try (Lumen lumen = lumen()) {
+            var connection = env.createConnection();
+            Player player = connection.connect(env.createFlatInstance(), STANDING);
+            loadPack(player);
+
+            View view = lumen.openView(player, new Recording(lumen.canvas(4, 3)), ViewOptions.DEFAULT);
+            awaitShown(env, view);
+            env.tick();
+            Collector<EntityPositionSyncPacket> synced = connection.trackIncoming(EntityPositionSyncPacket.class);
+            for (int tick = 0; tick < 60; tick++) env.tick();
+
+            assertTrue(synced.collect().isEmpty(), "Minestom's once-a-second resync never reaches the pointer, target or switch");
         }
     }
 
