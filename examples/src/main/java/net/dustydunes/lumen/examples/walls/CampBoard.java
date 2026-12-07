@@ -2,7 +2,8 @@ package net.dustydunes.lumen.examples.walls;
 
 import net.dustydunes.lumen.Lumen;
 import net.dustydunes.lumen.canvas.Canvas;
-import net.dustydunes.lumen.examples.ui.MenuStyle;
+import net.dustydunes.lumen.examples.ui.Fonts;
+import net.dustydunes.lumen.examples.ui.Ink;
 import net.dustydunes.lumen.examples.views.JournalView;
 import net.dustydunes.lumen.examples.views.SatchelMenu;
 import net.dustydunes.lumen.input.Click;
@@ -15,22 +16,28 @@ import net.minestom.server.entity.Player;
 
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.util.List;
 
 /**
- * A board at camp, on a 4 × 3 wall: pin a notice (a click counter), open the journal fullscreen, or open the satchel as
- * an overlay. Everybody sees the same canvas, so whoever's crosshair is on a row lights it for all.
+ * A camp's notice board, on a 4 × 3 wall: planks with three notes pinned to them. One keeps a tally of the notices
+ * pinned (click it to add one), one opens the journal fullscreen and one the satchel as an overlay. Everybody sees the
+ * same canvas, so whoever's crosshair is on a note lifts it for all.
  */
 public final class CampBoard implements WallContent {
 
-    private static final List<String> LABELS = List.of("Pin a notice", "Open journal", "Open satchel");
+    private static final List<Note> NOTES = List.of(
+            new Note("NOTICES", "pin one up", -2.5),
+            new Note("JOURNAL", "read it", 1.5),
+            new Note("SATCHEL", "look inside", -1)
+    );
 
     private final Lumen lumen;
 
     private final Canvas canvas;
 
-    private final List<Rectangle> rows;
+    private final List<Rectangle> notes;
 
     private int hovered = -1;
 
@@ -40,7 +47,7 @@ public final class CampBoard implements WallContent {
         this.lumen = lumen;
         this.canvas = canvas;
         this.canvas.dither(false);
-        this.rows = List.of(new Rectangle(28, 168, 456, 50), new Rectangle(28, 224, 456, 50), new Rectangle(28, 280, 456, 50));
+        this.notes = List.of(new Rectangle(26, 118, 144, 196), new Rectangle(184, 118, 144, 196), new Rectangle(342, 118, 144, 196));
         this.draw();
     }
 
@@ -51,7 +58,7 @@ public final class CampBoard implements WallContent {
 
     @Override
     public void look(Player viewer, int x, int y) {
-        this.hover(this.rowAt(x, y));
+        this.hover(this.noteAt(x, y));
     }
 
     @Override
@@ -61,7 +68,7 @@ public final class CampBoard implements WallContent {
 
     @Override
     public void click(Player viewer, int x, int y, Click click) {
-        switch (this.rowAt(x, y)) {
+        switch (this.noteAt(x, y)) {
             case 0 -> {
                 this.notices++;
                 this.draw();
@@ -81,35 +88,91 @@ public final class CampBoard implements WallContent {
         }
     }
 
-    private int rowAt(int x, int y) {
-        for (int i = 0; i < this.rows.size(); i++) if (this.rows.get(i).contains(x, y)) return i;
+    private int noteAt(int x, int y) {
+        for (int i = 0; i < this.notes.size(); i++) if (this.notes.get(i).contains(x, y)) return i;
         return -1;
     }
 
-    private void hover(int row) {
-        if (this.hovered == row) return;
+    private void hover(int note) {
+        if (this.hovered == note) return;
 
-        this.hovered = row;
+        this.hovered = note;
         this.draw();
     }
 
     private void draw() {
         BufferedImage image = new BufferedImage(this.canvas.width(), this.canvas.height(), BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = MenuStyle.begin(image);
-        g.setColor(MenuStyle.INK);
-        g.fillRect(0, 0, image.getWidth(), image.getHeight());
+        Graphics2D g = Ink.begin(image);
+        Ink.planks(g, 0, 0, image.getWidth(), image.getHeight(), 64, 3);
 
-        MenuStyle.text(g, "VALLEY CAMP", 32, 52, 15, MenuStyle.MUTED);
-        MenuStyle.heading(g, "Notice Board", 30, 104, 42);
-        MenuStyle.rule(g, 32, 126, 448, 2);
-        MenuStyle.text(g, "Notices pinned: " + this.notices, 32, 152, 16, MenuStyle.MUTED);
+        Ink.stroke(g, 16, 22, 330, 70, 9, Ink.NIGHT);
+        g.setFont(Fonts.condensed(52));
+        g.setColor(Ink.BONE);
+        g.drawString("CAMP NOTICES", 36, 78);
 
-        for (int i = 0; i < this.rows.size(); i++) MenuStyle.row(g, this.rows.get(i), LABELS.get(i), false, i == this.hovered, 18);
+        for (int i = 0; i < this.notes.size(); i++) this.note(g, i);
 
-        MenuStyle.rule(g, 32, 346, 448, 1);
-        MenuStyle.text(g, "Aim and click to choose", 32, 370, 14, MenuStyle.MUTED);
+        g.setFont(Fonts.condensed(18));
+        g.setColor(Ink.PAPER_SHADE);
+        g.drawString("AIM AT A NOTE AND CLICK", 28, 360);
         g.dispose();
 
         this.canvas.draw(image, 0, 0);
+    }
+
+    private void note(Graphics2D g, int i) {
+        Note note = NOTES.get(i);
+        Rectangle at = this.notes.get(i);
+        boolean lifted = i == this.hovered;
+        int lift = lifted ? 6 : 0;
+        int cx = at.x + at.width / 2;
+
+        AffineTransform before = g.getTransform();
+        g.rotate(Math.toRadians(note.tilt()), cx, at.y + at.height / 2.0);
+        Ink.patch(g, at.x + 5 + lift, at.y + 7 + lift, at.width, at.height, 100 + i, Ink.GRAIN);
+        Ink.paper(g, at.x, at.y - lift, at.width, at.height, 200 + i, lifted ? Ink.BONE : Ink.PAPER, Ink.PAPER_SHADE);
+
+        int top = at.y - lift;
+        g.setFont(Fonts.display(30));
+        g.setColor(Ink.INK);
+        g.drawString(note.title(), cx - g.getFontMetrics().stringWidth(note.title()) / 2, top + 58);
+        Ink.line(g, at.x + 18, top + 70, at.width - 36, 2, 300 + i, Ink.INK);
+        if (lifted) Ink.stroke(g, at.x + 14, top + 152, at.width - 28, 12, 400 + i, Ink.BLOOD);
+
+        if (i == 0) this.tallyOn(g, at, top);
+        else this.scribble(g, at, top, i);
+
+        g.setFont(Fonts.hand(17));
+        g.setColor(Ink.FADED);
+        g.drawString(note.hint(), cx - g.getFontMetrics().stringWidth(note.hint()) / 2, top + 184);
+        g.setTransform(before);
+
+        Ink.pin(g, cx, top + 16, 7);
+    }
+
+    private void tallyOn(Graphics2D g, Rectangle at, int top) {
+        if (this.notices == 0) {
+            g.setFont(Fonts.hand(18));
+            g.setColor(Ink.FADED);
+            g.drawString("none yet", at.x + 40, top + 112);
+            return;
+        }
+
+        Ink.tally(g, Math.min(this.notices, 15), at.x + 18, top + 88, 30, Ink.INK);
+        if (this.notices > 15) {
+            g.setFont(Fonts.condensed(22));
+            g.setColor(Ink.BLOOD);
+            g.drawString(this.notices + " IN ALL", at.x + 18, top + 146);
+        }
+    }
+
+    private void scribble(Graphics2D g, Rectangle at, int top, int seed) {
+        for (int line = 0; line < 3; line++) {
+            int width = at.width - 40 - (line == 2 ? 40 : 0);
+            Ink.line(g, at.x + 20, top + 92 + line * 18, width, 1, 500 + seed * 10 + line, Ink.FADED);
+        }
+    }
+
+    private record Note(String title, String hint, double tilt) {
     }
 }
