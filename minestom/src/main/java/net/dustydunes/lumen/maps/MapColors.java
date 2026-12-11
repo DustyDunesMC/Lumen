@@ -13,14 +13,14 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * The client's map colour table, as the game has it ({@code MapColor.getColorFromPackedId}): a packed id is a base
- * colour's id times four plus a brightness, and its colour is the base colour scaled by that brightness (180, 220, 255
- * or 135 out of 255), opaque. The base colours come from Minestom's data for the version it speaks
- * ({@code net/minestom/data/map_colors.json} in its data jar, on the classpath beside it). Base colour 0 is transparent,
- * and so is any id the table has no base colour for.
+ * The client's map color table, as the game has it ({@code MapColor.getColorFromPackedId}): a packed id is a base
+ * color's id times four plus a brightness, and its color is the base color scaled by that brightness (180, 220, 255
+ * or 135 out of 255), opaque. The base colors come from Minestom's data for the version it speaks
+ * ({@code net/minestom/data/map_colors.json} in its data jar, on the classpath beside it). Base color 0 is transparent,
+ * and so is any id the table has no base color for.
  *
- * <p>The table has to be the client's exactly: the pack's text shader turns each map colour back into the symbol the
- * {@link Palette} gave it, so a colour off by one level decodes as another symbol.
+ * <p>The table has to be the client's exactly: the pack's text shader turns each map color back into the symbol the
+ * {@link Palette} gave it, so a color off by one level decodes as another symbol.
  */
 @UtilityClass
 public class MapColors {
@@ -58,7 +58,7 @@ public class MapColors {
     }
 
     /**
-     * A palette of the client's map colours.
+     * A palette of the client's map colors.
      *
      * @param dither whether canvases dither by default.
      */

@@ -57,11 +57,11 @@ public final class MapWall {
 
     private final int rightZ;
 
-    private final double centreX;
+    private final double centerX;
 
-    private final double centreY;
+    private final double centerY;
 
-    private final double centreZ;
+    private final double centerZ;
 
     private final int[] ownMaps;
 
@@ -101,9 +101,9 @@ public final class MapWall {
 
         double lateral = this.rightX + this.rightZ > 0 ? cols / 2.0 : 1 - cols / 2.0;
         double surface = direction.normalX() + direction.normalZ() > 0 ? 1.0 / 16 : 1 - 1.0 / 16;
-        this.centreX = direction.normalX() != 0 ? anchorX + surface : anchorX + lateral;
-        this.centreY = anchorY + 1 - rows / 2.0;
-        this.centreZ = direction.normalX() != 0 ? anchorZ + lateral : anchorZ + surface;
+        this.centerX = direction.normalX() != 0 ? anchorX + surface : anchorX + lateral;
+        this.centerY = anchorY + 1 - rows / 2.0;
+        this.centerZ = direction.normalX() != 0 ? anchorZ + lateral : anchorZ + surface;
 
         this.ownMaps = new int[cols * rows];
         for (int t = 0; t < this.ownMaps.length; t++) this.ownMaps[t] = this.mapId(t);
@@ -170,28 +170,28 @@ public final class MapWall {
     }
 
     /**
-     * The square of the distance from (x, y, z) to the picture's centre, on its surface: what every player's range and
+     * The square of the distance from (x, y, z) to the picture's center, on its surface: what every player's range and
      * aim test, every tick.
      */
     public double distanceSquared(double x, double y, double z) {
-        double dx = x - this.centreX;
-        double dy = y - this.centreY;
-        double dz = z - this.centreZ;
+        double dx = x - this.centerX;
+        double dy = y - this.centerY;
+        double dz = z - this.centerZ;
         return dx * dx + dy * dy + dz * dz;
     }
 
     /**
-     * How far the picture's corners are from its centre, in blocks.
+     * How far the picture's corners are from its center, in blocks.
      */
     public double radius() {
         return Math.hypot(this.cols, this.rows) / 2;
     }
 
     /**
-     * The centre of the picture, on its surface.
+     * The center of the picture, on its surface.
      */
-    public Vec centre() {
-        return new Vec(this.centreX, this.centreY, this.centreZ);
+    public Vec center() {
+        return new Vec(this.centerX, this.centerY, this.centerZ);
     }
 
     /**
@@ -202,18 +202,18 @@ public final class MapWall {
     }
 
     /**
-     * Where a seated player's camera goes for this wall: centred, just far enough back that the picture fills a [fov]°
+     * Where a seated player's camera goes for this wall: centered, just far enough back that the picture fills a [fov]°
      * vertical field of view on a 16:9 window, with the coordinate along [facing] snapped to the nearest flagged position
      * ({@link #snap}), looking straight at the picture.
      */
     public Pos cameraLocation(double fov) {
         Direction normal = this.facing.toDirection();
         int sign = normal.normalX() + normal.normalZ();
-        double along = normal.normalX() != 0 ? this.centreX : this.centreZ;
+        double along = normal.normalX() != 0 ? this.centerX : this.centerZ;
         double snapped = snap(along + sign * viewDistance(this.cols, this.rows, fov));
         float yaw = yawFacing(-normal.normalX(), -normal.normalZ());
 
-        return normal.normalX() != 0 ? new Pos(snapped, this.centreY, this.centreZ, yaw, 0) : new Pos(this.centreX, this.centreY, snapped, yaw, 0);
+        return normal.normalX() != 0 ? new Pos(snapped, this.centerY, this.centerZ, yaw, 0) : new Pos(this.centerX, this.centerY, snapped, yaw, 0);
     }
 
     /**
@@ -270,15 +270,15 @@ public final class MapWall {
         double denominator = dir.x() * normal.normalX() + dir.z() * normal.normalZ();
         if (denominator >= -1e-6) return null;
 
-        double t = ((this.centreX - eye.x()) * normal.normalX() + (this.centreZ - eye.z()) * normal.normalZ()) / denominator;
+        double t = ((this.centerX - eye.x()) * normal.normalX() + (this.centerZ - eye.z()) * normal.normalZ()) / denominator;
         if (t < 0 || t > maxDistance) return null;
 
         double hitX = eye.x() + dir.x() * t;
         double hitY = eye.y() + dir.y() * t;
         double hitZ = eye.z() + dir.z() * t;
-        double lateral = (hitX - this.centreX) * this.rightX + (hitZ - this.centreZ) * this.rightZ;
+        double lateral = (hitX - this.centerX) * this.rightX + (hitZ - this.centerZ) * this.rightZ;
         double px = (lateral + this.cols / 2.0) * 128;
-        double py = (this.centreY + this.rows / 2.0 - hitY) * 128;
+        double py = (this.centerY + this.rows / 2.0 - hitY) * 128;
         if (px < 0 || py < 0 || px >= this.cols * 128 || py >= this.rows * 128) return null;
 
         return new double[]{px, py, t};

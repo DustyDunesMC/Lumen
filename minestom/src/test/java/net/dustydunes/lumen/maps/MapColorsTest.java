@@ -29,7 +29,7 @@ class MapColorsTest {
     }
 
     @Test
-    void theTransparentColoursAreTransparent() {
+    void theTransparentColorsAreTransparent() {
         int[] table = MapColors.load();
 
         for (int id = 0; id < 4; id++) assertEquals(0, table[id] >>> 24);

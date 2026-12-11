@@ -128,11 +128,11 @@ class Seats {
         int eyeY = (int) Math.floor(player.getPosition().y() + player.getEyeHeight());
         int top = Math.min(maxY - 1, Math.max(minY + rows - 1, eyeY + rows / 2));
         int distance = (int) Math.ceil(MapWall.viewDistance(cols, rows, fov)) + 1;
-        int centreX = player.getPosition().blockX() + ahead.normalX() * distance;
-        int centreZ = player.getPosition().blockZ() + ahead.normalZ() * distance;
+        int centerX = player.getPosition().blockX() + ahead.normalX() * distance;
+        int centerZ = player.getPosition().blockZ() + ahead.normalZ() * distance;
         int half = (cols - 1) / 2;
 
-        MapWall wall = new MapWall(instance, centreX - normal.normalZ() * half, top, centreZ + normal.normalX() * half, facing, cols, rows, firstMap);
+        MapWall wall = new MapWall(instance, centerX - normal.normalZ() * half, top, centerZ + normal.normalX() * half, facing, cols, rows, firstMap);
         return wall.placeable() ? wall : null;
     }
 

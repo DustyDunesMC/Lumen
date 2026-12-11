@@ -48,7 +48,7 @@ final class OpenView implements View {
     final double speed;
 
     /**
-     * The yaw that looks straight at the picture's centre.
+     * The yaw that looks straight at the picture's center.
      */
     final float refYaw;
 
@@ -107,7 +107,7 @@ final class OpenView implements View {
     long settleBy;
 
     /**
-     * The player's whole turn from the picture's centre, not wrapped (degrees).
+     * The player's whole turn from the picture's center, not wrapped (degrees).
      */
     double turnYaw;
 

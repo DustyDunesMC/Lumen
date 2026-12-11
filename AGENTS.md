@@ -52,7 +52,7 @@ The AGPL and the section 7 terms in [NOTICE.md](NOTICE.md) set these rules. They
 - **`core` has no Minestom and no Bukkit.** It holds the renderer and the picture model, and its tests run without a server.
 - **Mind Minestom's threading.** Minestom has no main thread. Each instance and its chunks tick on their own threads. Change an entity only from its own tick, its events or tasks scheduled on it, and reach another entity through its acquirable. Every API callback documents which thread it runs on.
 - **Compiling is not proof for client behavior.** Shaders, the camera and the pointer work only once a real client shows them working. Say what to check in a 26.3 client.
-- **British English for players, American English for code.** Everything a player reads is British (colour, armour). Code, Javadoc, commits and docs are American.
+- **American English everywhere** (color, honor, armor). That covers what players read as well as code, Javadoc, commits and docs.
 - **Java 25.** Gradle build scripts use the Kotlin DSL. Every dependency version goes in `gradle/libs.versions.toml`, and common build setup in `build-logic`.
 - **Minestom `2026.12.07a-26.3`** (Minecraft 26.3). Check Minestom APIs against that version's sources, not memory.
 

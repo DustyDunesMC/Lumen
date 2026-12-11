@@ -184,7 +184,7 @@ class LumenWallsTest {
     }
 
     /**
-     * A player whose eye is level with the wall's centre, three blocks in front of it, turned [yaw] away from it.
+     * A player whose eye is level with the wall's center, three blocks in front of it, turned [yaw] away from it.
      */
     private static Pos facingTheWall(float yaw) {
         return new Pos(TOP_LEFT.x() - 1, TOP_LEFT.y() - 0.5 - 1.62, TOP_LEFT.z() - 3, yaw, 0);

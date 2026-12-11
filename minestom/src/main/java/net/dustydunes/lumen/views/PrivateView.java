@@ -164,18 +164,18 @@ final class PrivateView {
     }
 
     private @Nullable Pyramid pyramid() {
-        Vec centre = this.wall.centre();
+        Vec center = this.wall.center();
         Direction facing = this.wall.getFacing().toDirection();
         int[] axis = {-facing.normalX(), -facing.normalZ()};
         int[] right = this.wall.right();
-        double depth = (centre.x() - this.camera.x()) * axis[0] + (centre.z() - this.camera.z()) * axis[1];
+        double depth = (center.x() - this.camera.x()) * axis[0] + (center.z() - this.camera.z()) * axis[1];
         if (depth <= 0) return null;
 
-        double u0 = (centre.x() - this.camera.x()) * right[0] + (centre.z() - this.camera.z()) * right[1];
-        double v0 = centre.y() - this.camera.y();
+        double u0 = (center.x() - this.camera.x()) * right[0] + (center.z() - this.camera.z()) * right[1];
+        double v0 = center.y() - this.camera.y();
         double halfW = this.wall.cols / 2.0;
         double halfH = this.wall.rows / 2.0;
-        Vec middle = centre.add(this.camera.asVec()).mul(0.5);
+        Vec middle = center.add(this.camera.asVec()).mul(0.5);
         double reach = middle.distance(this.camera) + Math.hypot(halfW, halfH) + 2;
         return new Pyramid(depth, u0 / depth, halfW / depth, v0 / depth, halfH / depth, this.camera, axis, right, middle, reach);
     }

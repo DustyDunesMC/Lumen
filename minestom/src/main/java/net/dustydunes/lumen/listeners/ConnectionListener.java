@@ -17,7 +17,7 @@ import net.minestom.server.network.packet.client.common.ClientPongPacket;
  * A player's connection as Lumen follows it: pongs answering Lumen's pings, the pack's status, a client that drops its
  * entities, and leaving.
  *
- * <p>A client keeps every map's colours for as long as its connection lasts, whatever instance it goes to, so only
+ * <p>A client keeps every map's colors for as long as its connection lasts, whatever instance it goes to, so only
  * leaving (and the pack changing what the maps mean) makes the sender start over. Joining another instance or respawning
  * drops the client's entities, frames included, so those come again once the player is in range.
  */
