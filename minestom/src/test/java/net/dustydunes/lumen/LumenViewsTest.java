@@ -176,8 +176,8 @@ class LumenViewsTest {
 
             packet(player, new ClientPlayerRotationPacket(straight + 10, 5, (byte) 0));
 
-            assertTrue(view.pointerX() > 256, "turned right of the centre: " + view.pointerX());
-            assertTrue(view.pointerY() > 192, "looked down from the centre: " + view.pointerY());
+            assertTrue(view.pointerX() > 256, "turned right of the center: " + view.pointerX());
+            assertTrue(view.pointerY() > 192, "looked down from the center: " + view.pointerY());
             assertEquals("pointer " + view.pointerX() + " " + view.pointerY(), content.calls.getLast());
         }
     }

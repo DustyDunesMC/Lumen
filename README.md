@@ -19,6 +19,9 @@ the pack and can serve it over HTTP itself.
 Lumen is a modified version of MC GUI 0.9.0 by resourcepack.ai, ported to Minestom starting on 2026-12-07. It is
 not MC GUI. resourcepack.ai did not make, approve or support it.
 
+- 2026-12-11: Lumen's own code switches to American spelling (color, center), and the default pack prompt now
+  says "full color". Code kept from MC GUI keeps its spelling.
+
 ## License
 
 AGPL-3.0-or-later, with additional terms under its section 7. MC GUI is Copyright (C) 2026 Josh (@joshdevous) and

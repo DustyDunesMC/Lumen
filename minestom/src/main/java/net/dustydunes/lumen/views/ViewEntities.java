@@ -37,12 +37,12 @@ import java.util.List;
  * <p>Lunar Client's Turbo Entity Mode, on by default, bakes a still display into its chunk section and stops drawing it as
  * an entity, so the text shader no longer sees the pointer's vertices where it expects them and drew it stuck at the
  * window's edge. A display whose transformation is interpolating is never baked: so it spawns with an interpolation
- * duration, and once the client has it one change to its render state (the glow colour, which a display that does not
+ * duration, and once the client has it one change to its render state (the glow color, which a display that does not
  * glow never shows) makes the client build an interpolating one, for good ({@link #keepOutOfTurbo}).
  *
  * <p>The click target is a tiny Interaction round the eye, which a look in any direction hits first: the eye's own block is
  * air (see Seats.clientEye), so nothing nearer can be hit. The notice is drawn only by shaders that are not the pack's:
- * the pack's {@code text.vsh} never draws text of its colour and opacity. An overlay's switch is a glowing block display
+ * the pack's {@code text.vsh} never draws text of its color and opacity. An overlay's switch is a glowing block display
  * at the eye: the game runs the outline post effect, which keeps the world round the panel, only while a glowing entity
  * is drawn, and a display of no size is never culled.
  *
@@ -149,7 +149,7 @@ final class ViewEntities {
     }
 
     /**
-     * Two ticks after the pointer reached the client, changes its glow colour, which it never shows, so Lunar's Turbo
+     * Two ticks after the pointer reached the client, changes its glow color, which it never shows, so Lunar's Turbo
      * Entity Mode never bakes it (see the class's description).
      */
     void keepOutOfTurbo() {
@@ -159,8 +159,8 @@ final class ViewEntities {
     }
 
     /**
-     * Draws the pointer as [shape], [size] canvas pixels tall, coloured to say the view's [cols] × [rows]. Its hot pixel
-     * goes on the entity's origin: the line is centred on the glyph's advance, and its top is 10 glyph pixels above it.
+     * Draws the pointer as [shape], [size] canvas pixels tall, colored to say the view's [cols] × [rows]. Its hot pixel
+     * goes on the entity's origin: the line is centered on the glyph's advance, and its top is 10 glyph pixels above it.
      */
     void shape(Pointer shape, int size, int cols, int rows) {
         if (shape == this.shownShape) return;
@@ -177,7 +177,7 @@ final class ViewEntities {
     }
 
     /**
-     * Tells the pointer's shader which way the player really faces, as [turn] (degrees from the picture's centre) to
+     * Tells the pointer's shader which way the player really faces, as [turn] (degrees from the picture's center) to
      * within a sector, whenever that changes: one metadata packet to the viewer alone, not a change to the entity.
      */
     void turnHint(double turn) {

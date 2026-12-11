@@ -28,7 +28,7 @@ public interface View {
 
     /**
      * Rests the player's hotbar on [slot] (0 to 8) while they sit; they hold the slot they had again when they get up.
-     * The wheel moves the hotbar one slot at a time, so the number keys of the resting slot and its two neighbours read
+     * The wheel moves the hotbar one slot at a time, so the number keys of the resting slot and its two neighbors read
      * as the wheel (or nothing): rest it away from the number keys you listen for.
      */
     void restSlot(int slot);

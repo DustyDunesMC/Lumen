@@ -11,8 +11,8 @@ import java.awt.image.BufferedImage;
 import java.util.Random;
 
 /**
- * Paper, ink and wood, drawn flat: every shape is one colour with a ragged, hand-made edge, and texture is specks and
- * strokes of a second flat colour, never a gradient. Maps then show the shapes as they are without dithering. Each shape
+ * Paper, ink and wood, drawn flat: every shape is one color with a ragged, hand-made edge, and texture is specks and
+ * strokes of a second flat color, never a gradient. Maps then show the shapes as they are without dithering. Each shape
  * takes a seed, so it comes out the same at every redraw and only what changed is sent again.
  */
 @UtilityClass
@@ -150,8 +150,8 @@ public class Ink {
             int size = 1 + random.nextInt(3);
             g.fillRect(x + 12 + random.nextInt(Math.max(1, width - 24)), y + 12 + random.nextInt(Math.max(1, height - 24)), size, size);
         }
-        int fibres = width * height / 40000;
-        for (int i = 0; i < fibres; i++) {
+        int fibers = width * height / 40000;
+        for (int i = 0; i < fibers; i++) {
             int fx = x + 20 + random.nextInt(Math.max(1, width - 80));
             int fy = y + 20 + random.nextInt(Math.max(1, height - 40));
             g.fillRect(fx, fy, 14 + random.nextInt(40), 1);

@@ -45,7 +45,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Predicate;
 
 /**
- * Lumen: full-colour pictures in a Minestom server, for vanilla clients with Lumen's resource pack, on walls of maps and
+ * Lumen: full-color pictures in a Minestom server, for vanilla clients with Lumen's resource pack, on walls of maps and
  * in fullscreen views. A host draws into a {@link Canvas} and places it on a {@link Wall} or opens it as a {@link View};
  * Lumen sends each player only the parts of each map that changed, within a byte budget, and reports where their
  * crosshair or pointer is and what they click.
@@ -292,7 +292,7 @@ public final class Lumen implements AutoCloseable {
 
         private boolean packRequired;
 
-        private Component packPrompt = Component.text("This server's screens need a small resource pack for full colour.");
+        private Component packPrompt = Component.text("This server's screens need a small resource pack for full color.");
 
         private final Map<String, byte[]> sounds = new LinkedHashMap<>();
 
@@ -327,7 +327,7 @@ public final class Lumen implements AutoCloseable {
         }
 
         /**
-         * How far from a wall's centre, in blocks, a player is sent its pictures and frames. 48 by default.
+         * How far from a wall's center, in blocks, a player is sent its pictures and frames. 48 by default.
          */
         public Builder viewDistance(double viewDistance) {
             this.viewDistance = viewDistance;
@@ -439,7 +439,7 @@ public final class Lumen implements AutoCloseable {
 
         /**
          * Builds the pack, starts serving it if asked, and starts Lumen: its node joins the parent node and its tick
-         * task starts. Needs Minestom's server to be initialised.
+         * task starts. Needs Minestom's server to be initialized.
          */
         public Lumen build() {
             return new Lumen(this);

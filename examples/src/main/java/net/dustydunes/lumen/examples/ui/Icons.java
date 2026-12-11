@@ -7,7 +7,7 @@ import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
 
 /**
- * The satchel's items, drawn in flat colour on a square of [size] whose centre is (x, y).
+ * The satchel's items, drawn in flat color on a square of [size] whose center is (x, y).
  */
 @UtilityClass
 public class Icons {

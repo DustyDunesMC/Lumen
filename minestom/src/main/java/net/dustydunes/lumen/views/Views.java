@@ -44,7 +44,7 @@ import java.util.function.BiConsumer;
  * Fullscreen views and overlays. A seated player's own eye is the camera, held still on a flagged spot, and their client
  * places the picture and the pointer itself, every frame, from where it looks (see Shaders): turning the mouse moves the
  * pointer, the attack and use keys click, the wheel scrolls (the hotbar snaps back), movement keys are keys, and sneaking
- * gets up. A player who cannot be held still (a one-block shaft, buried) gets no view: upstream's armour-stand camera and
+ * gets up. A player who cannot be held still (a one-block shaft, buried) gets no view: upstream's armor-stand camera and
  * server-placed pointer went with the no-pack fallback.
  *
  * <p>An overlay ({@link ViewOptions#overlay}) keeps the player where they are: their eye moves at most 1/32 of a block (to
@@ -227,7 +227,7 @@ public final class Views {
      * mouse count, over the degrees a count turns them by (their {@link MouseSteps}, or the game's default
      * sensitivity's until those are known). A desktop pointer at Windows' default speed moves one screen pixel a count,
      * so 1920 counts across a 1920-pixel-wide screen; the view fills the window, so a speed of 1 crosses it in as many.
-     * Then fast enough that the picture's edges are inside 150° of turn and 75° of pitch from its centre (the pointer is
+     * Then fast enough that the picture's edges are inside 150° of turn and 75° of pitch from its center (the pointer is
      * where the camera looks, so an edge further round could never be reached), and no faster than the shader can be
      * told.
      */
@@ -460,7 +460,7 @@ public final class Views {
 
     /**
      * A fullscreen view's picture is out: its frames appear, the pointer with them, and the player is seated, held and put
-     * on the seat, their eye on the flagged spot from the first frame after the teleport, looking at the picture's centre.
+     * on the seat, their eye on the flagged spot from the first frame after the teleport, looking at the picture's center.
      * All in one bundle, so the client switches to the view in one frame. The teleport stops them dead: Minestom's keeps
      * the client's velocity unless it is given one, and a player standing on the ground always has some (gravity's pull,
      * or a step), which carried their eye off the flagged spot for a few ticks and the view went on and off until the
@@ -530,7 +530,7 @@ public final class Views {
 
     /**
      * [player] turned their head to (yaw, pitch): where they look is the cursor, worked out exactly as their shader does
-     * (the picture's centre plus the speed times the turn from straight at it, held inside the picture), from the same
+     * (the picture's center plus the speed times the turn from straight at it, held inside the picture), from the same
      * rotation, so the two agree for every rotation the client sends. Past an edge the pointer stays on it, and the player
      * is turned back to the edge, so that turning back moves it at once; one such turn at a time, until the client has
      * answered the ping sent after it (the rotations before then may still be from before it). The shader sees the turn
