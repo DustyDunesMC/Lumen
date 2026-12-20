@@ -36,6 +36,10 @@ import java.util.regex.Pattern;
  * block fraction of k/16 + 3/128 along the view's normal and 0 or 1/2 on the other two axes, or for an
  * overlay k/16 + 3/128 on all three, which no normal eye position produces. Everyone else sees vanilla.
  *
+ * <p><b>26.4</b> keeps 26.3's dialect but drops {@code IS_GUI} and {@code IS_SEE_THROUGH} from {@code text} for
+ * {@code AFFECTED_BY_FOG_AND_LIGHT}, so GUI text is told from see-through text by the projection as it runs, and renames
+ * the game's screen vertex shader {@code core/screentriangle}.
+ *
  * <p><b>26.3 rewrote the shader dialect</b> (explicit {@code layout(location)} on every varying,
  * {@code #include} for {@code #moj_import}, reordered uniform blocks, order-independent transparency
  * in the text shader). Sources here are in the 26.3 form; {@link #to262} derives the older one, and the
@@ -57,10 +61,10 @@ public final class Shaders {
 
     /**
      * The dialects the pack ships, each with the protocol version of the client it was checked in and the pack
-     * formats its overlay covers (V26_3's are the pack's own: its files are the pack's root).
+     * formats its overlay covers (V26_4's are the pack's own: its files are the pack's root).
      */
     public enum Dialect {
-        V1_21_11(774, 75, 83), V26_1(775, 84, 87), V26_2(776, 88, 96), V26_3(777, 97, 97);
+        V1_21_11(774, 75, 83), V26_1(775, 84, 87), V26_2(776, 88, 96), V26_3(777, 97, 97), V26_4(779, 104, 104);
 
         public final int protocol;
         public final int minFormat, maxFormat;
@@ -76,6 +80,20 @@ public final class Shaders {
             return compareTo(V26_2) < 0;
         }
 
+        /** 26.3's dialect, which 26.4 kept: {@code #include}, {@code layout(location)} on every varying, Vulkan's vertex numbering. */
+        public boolean vulkan() {
+            return compareTo(V26_3) >= 0;
+        }
+
+        /**
+         * Whether {@code text} is compiled with {@code IS_GUI} and {@code IS_SEE_THROUGH} (26.2 and 26.3). 26.4 defines
+         * {@code AFFECTED_BY_FOG_AND_LIGHT} for world text with fog instead, and nothing tells GUI text from see-through
+         * text, so there the projection decides as it runs, as before 26.2.
+         */
+        public boolean guiDefined() {
+            return this == V26_2 || this == V26_3;
+        }
+
         /** The core text shader's name in this version. */
         public String textShader() {
             return presplit() ? "rendertype_text" : "text";
@@ -83,7 +101,7 @@ public final class Shaders {
 
         /** The overlay directory this dialect's files go in, or null for the pack's root. */
         public String overlay() {
-            return this == V26_3 ? null : "lumen_" + name().substring(1).toLowerCase(Locale.ROOT);
+            return this == V26_4 ? null : "lumen_" + name().substring(1).toLowerCase(Locale.ROOT);
         }
 
         /**
@@ -93,7 +111,7 @@ public final class Shaders {
          */
         public static Dialect of(int protocol) {
             for (Dialect d : values()) if (d.protocol == protocol) return d;
-            return null;
+            return protocol == 778 ? V26_4 : null;
         }
     }
 
@@ -216,7 +234,7 @@ public final class Shaders {
 
     private static String emit(String src, Dialect d) {
         String s = src.lines().map(String::strip).reduce((a, b) -> a + "\n" + b).orElse("") + "\n";
-        if (d == Dialect.V26_3) return s;
+        if (d.vulkan()) return s;
         s = to262(s);
         if (d.presplit()) s = presplit(s);
         if (d.compareTo(Dialect.V26_1) < 0) {
@@ -303,7 +321,7 @@ public final class Shaders {
 
     /** Uniform blocks, in each version's member order (std140: the order IS the layout). */
     private static String dynamicTransforms(Dialect d) {
-        return d == Dialect.V26_3 ? """
+        return d.vulkan() ? """
                 layout(std140) uniform DynamicTransforms {
                     mat4 ModelViewMat;
                     mat4 TextureMat;
@@ -321,7 +339,7 @@ public final class Shaders {
     }
 
     private static String globals(Dialect d) {
-        return d == Dialect.V26_3 ? """
+        return d.vulkan() ? """
                 layout(std140) uniform Globals {
                     ivec3 CameraBlockPos;
                     float GlintAlpha;
@@ -462,7 +480,7 @@ public final class Shaders {
     }
 
     private static String include(Dialect d, String file) {
-        return (d == Dialect.V26_3 ? "#include" : "#moj_import") + " <minecraft:" + file + ">\n";
+        return (d.vulkan() ? "#include" : "#moj_import") + " <minecraft:" + file + ">\n";
     }
 
     // ---------------------------------------------------------------- vanilla's own files, per version
@@ -470,6 +488,47 @@ public final class Shaders {
     /** Vanilla's text vertex shader for a dialect, as the client jar has it. */
     static String vanillaTextVsh(Dialect d) {
         return switch (d) {
+            case V26_4 -> """
+                    #version 330
+                    #extension GL_ARB_separate_shader_objects : require
+
+                    #ifdef AFFECTED_BY_FOG_AND_LIGHT
+                    #include <minecraft:fog.glsl>
+                    #include <minecraft:sample_lightmap.glsl>
+                    #endif
+
+                    #include <minecraft:dynamictransforms.glsl>
+                    #include <minecraft:projection.glsl>
+
+                    layout(location = 0) in vec3 Position;
+                    layout(location = 1) in vec4 Color;
+                    layout(location = 2) in vec2 UV0;
+                    #ifdef AFFECTED_BY_FOG_AND_LIGHT
+                    layout(location = 3) in ivec2 UV2;
+                    #endif
+
+                    #ifdef AFFECTED_BY_FOG_AND_LIGHT
+                    uniform sampler2D Sampler2;
+                    layout(location = 0) out float sphericalVertexDistance;
+                    layout(location = 1) out float cylindricalVertexDistance;
+                    #endif
+
+                    layout(location = 2) out vec4 vertexColor;
+                    layout(location = 3) out vec2 texCoord0;
+
+                    void main() {
+                        gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+
+                    #ifdef AFFECTED_BY_FOG_AND_LIGHT
+                        sphericalVertexDistance = fog_spherical_distance(Position);
+                        cylindricalVertexDistance = fog_cylindrical_distance(Position);
+                        vertexColor = Color * sample_lightmap(Sampler2, UV2);
+                    #else
+                        vertexColor = Color;
+                    #endif
+                        texCoord0 = UV0;
+                    }
+                    """;
             case V26_3 -> """
                     #version 330
                     #extension GL_ARB_separate_shader_objects : require
@@ -587,6 +646,63 @@ public final class Shaders {
     /** Vanilla's text fragment shader for a dialect, as the client jar has it. */
     static String vanillaTextFsh(Dialect d) {
         return switch (d) {
+            case V26_4 -> """
+                    #version 330
+                    #extension GL_ARB_separate_shader_objects : require
+
+                    #ifdef AFFECTED_BY_FOG_AND_LIGHT
+                    #include <minecraft:fog.glsl>
+                    #endif
+
+                    #include <minecraft:dynamictransforms.glsl>
+                    #include <minecraft:oit.glsl>
+
+                    uniform sampler2D Sampler0;
+
+                    #ifdef AFFECTED_BY_FOG_AND_LIGHT
+                    layout(location = 0) in float sphericalVertexDistance;
+                    layout(location = 1) in float cylindricalVertexDistance;
+                    #endif
+
+                    layout(location = 2) in vec4 vertexColor;
+                    layout(location = 3) in vec2 texCoord0;
+
+                    #ifndef OIT_ALPHA_ONLY
+                    layout(location = 0) out vec4 fragColor;
+                    #endif
+
+                    vec4 calculateFinalColor(vec4 color) {
+                        #ifdef AFFECTED_BY_FOG_AND_LIGHT
+                        color = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
+                        #endif
+
+                        #ifdef OIT_ACCUMULATE
+                        color = sampleColorForAccumulation(color);
+                        #endif
+
+                        return color;
+                    }
+
+                    void main() {
+                        #ifdef IS_GRAYSCALE
+                        vec4 texColor = texture(Sampler0, texCoord0).rrrr;
+                        #else
+                        vec4 texColor = texture(Sampler0, texCoord0);
+                        #endif
+
+                        vec4 color = texColor * vertexColor * ColorModulator;
+
+                        if (color.a < 0.1) {
+                            discard;
+                        }
+
+                        #ifdef OIT_ALPHA_ONLY
+                        executeAlphaOnlyPhase(gl_FragCoord.z, color.a);
+                        #else
+                        fragColor = calculateFinalColor(color);
+                        #endif
+                    }
+                    """;
             case V26_3 -> """
                     #version 330
                     #extension GL_ARB_separate_shader_objects : require
@@ -725,7 +841,7 @@ public final class Shaders {
 
     /** Vanilla's {@code position_tex_color.vsh}: it cannot import (it is used during startup), so it inlines its blocks. */
     static String vanillaPositionTexColorVsh(Dialect d) {
-        boolean v263 = d == Dialect.V26_3;
+        boolean v263 = d.vulkan();
         return "#version 330\n" + (v263 ? "#extension GL_ARB_separate_shader_objects : require\n" : "") + "\n"
                 + "// Can't moj_import in things used during startup, when resource packs don't exist.\n"
                 + "// This is a copy of dynamicimports.glsl and projection.glsl\n"
@@ -811,7 +927,7 @@ public final class Shaders {
                     }
                 }
                 """;
-        return emit(marked(vanilla, "vertex", SPRITE_VERTEX_BASE, declarations, epilogue, d == Dialect.V26_3 ? 2 : 1), d);
+        return emit(marked(vanilla, "vertex", SPRITE_VERTEX_BASE, declarations, epilogue, d.vulkan() ? 2 : 1), d);
     }
 
     public static String positionTexColorFsh(Dialect d) {
@@ -863,7 +979,7 @@ public final class Shaders {
                     mcgui_sprite_fragment();
                 }
                 """;
-        return emit(marked(vanilla, "fragment", SPRITE_FRAGMENT_BASE, declarations, epilogue, d == Dialect.V26_3 ? 2 : 1), d);
+        return emit(marked(vanilla, "fragment", SPRITE_FRAGMENT_BASE, declarations, epilogue, d.vulkan() ? 2 : 1), d);
     }
 
     /** A shader written for its dialect already: only the lines are trimmed, as {@link #emit} does. */
@@ -903,14 +1019,16 @@ public final class Shaders {
     public static String textVsh(Dialect d, Palette palette) {
         String declarations = include(d, "globals.glsl") + "uniform sampler2D Sampler0;\n";
         declarations = MERGE_MARKER + "provides CameraBlockPos GlintAlpha CameraOffset GameTime ScreenSize MenuBlurRadius UseRgss\n" + declarations;
-        String gui = d.presplit() ? "    if (mcb_gui()) {\n" : "#ifdef IS_GUI\n";
-        String world = d.presplit() ? "    } else {\n" : "#else\n";
-        String end = d.presplit() ? "    }\n" : "#endif\n";
+        boolean runtimeGui = !d.guiDefined();
+        String gui = runtimeGui ? "    if (mcb_gui()) {\n" : "#ifdef IS_GUI\n";
+        String world = runtimeGui ? "    } else {\n" : "#else\n";
+        String end = runtimeGui ? "    }\n" : "#endif\n";
+        String seeThrough = d == Dialect.V26_4 ? "#ifndef AFFECTED_BY_FOG_AND_LIGHT\n" : "#ifdef IS_SEE_THROUGH\n";
         String epilogue = helpers(VERTEX_HELPERS) + FRAGMENT_HELPERS + decoderCore(palette)
-                + (d.presplit() ? "\nbool mcb_gui() { return ProjMat[3][3] == 1.0; }\n" : "")
+                + (runtimeGui ? "\nbool mcb_gui() { return ProjMat[3][3] == 1.0; }\n" : "")
                 + VERTEX_VIEW.replace("@GRAY@", d.presplit() ? "" : "#ifndef IS_GRAYSCALE\n")
                         .replace("@ENDGRAY@", d.presplit() ? "" : "#endif\n")
-                        .replace("@SEE@", d.presplit() ? "" : "#ifdef IS_SEE_THROUGH\n")
+                        .replace("@SEE@", d.presplit() ? "" : seeThrough)
                         .replace("@ENDSEE@", d.presplit() ? "" : "#endif\n")
                         // Before 26.2 see-through text has shaders of its own (seeThroughVsh), never this one.
                         .replace("@SEEBODY@", d.presplit() ? "" : "    if (mcbSeated > 0.5 && mcbPointer == 0) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);\n")
@@ -1255,7 +1373,7 @@ public final class Shaders {
      * on a wall is found here, pixel by pixel, by its marker, so walls draw whoever's text.vsh runs.
      */
     public static String textFsh(Dialect d, Palette palette) {
-        boolean oit = d == Dialect.V26_3;
+        boolean oit = d.vulkan();
         String emitBody = oit ? """
                 #ifdef OIT_ALPHA_ONLY
                     executeAlphaOnlyPhase(depth, c.a);
@@ -1278,7 +1396,7 @@ public final class Shaders {
                 // output is a weighted share, not a colour.
                 void mcb_emit(vec4 c, float depth, bool pointer) {
                 """ + emitBody + "}\n"
-                + (d.presplit() ? FRAGMENT_OURS : "#ifndef IS_GUI\n" + FRAGMENT_OURS + "#endif\n") + """
+                + (!d.guiDefined() ? FRAGMENT_OURS : "#ifndef IS_GUI\n" + FRAGMENT_OURS + "#endif\n") + """
 
                 void main() {
                     // Derivatives before any branch or discard.
@@ -1288,6 +1406,13 @@ public final class Shaders {
                     // gl_FragDepth anywhere must on every path.
                     gl_FragDepth = gl_FragCoord.z;
                     if (mcb_fragment(mcbFootprint)) return;
+                """ : d == Dialect.V26_4 ? """
+                    // 26.4 compiles GUI text and see-through text alike, so the projection tells them apart (mcb_gui), and a
+                    // shader that writes gl_FragDepth anywhere must write it on every path.
+                    gl_FragDepth = gl_FragCoord.z;
+                #ifndef IS_GRAYSCALE
+                    if (!mcb_gui() && mcb_fragment(mcbFootprint)) return;
+                #endif
                 """ : """
                 #ifndef IS_GUI
                     // A shader that writes gl_FragDepth anywhere must write it on every path.
@@ -1305,6 +1430,10 @@ public final class Shaders {
                 .replace("@PALPHA@", String.format(Locale.ROOT, "%.4f", 255.0 / POINTER_ALPHA))
                 .replace("@EPOINTER@", String.format(Locale.ROOT, "%.1f", ENCODED_POINTER))
                 .replace("@EVIEW@", String.format(Locale.ROOT, "%.1f", ENCODED_VIEW));
+        if (d == Dialect.V26_4) {
+            epilogue = "\nbool mcb_gui() { return ProjMat[3][3] == 1.0; }\n" + epilogue;
+            return emitAsIs(marked(vanillaTextFsh(d), "fragment", FRAGMENT_BASE, include(d, "projection.glsl"), epilogue));
+        }
         return emitAsIs(marked(vanillaTextFsh(d), "fragment", FRAGMENT_BASE, "", epilogue));
     }
 
@@ -1533,6 +1662,19 @@ public final class Shaders {
      * better mark, but the game clears it before the GUI.
      */
     public static String menuBlurChain() {
+        return menuBlurChain(Dialect.V26_3);
+    }
+
+    /** The same for [d]: 26.4 renamed the game's screen vertex shader {@code core/screenquad} to {@code core/screentriangle}. */
+    public static String menuBlurChain(Dialect d) {
+        return screenVertex(menuBlurChainOf(), d);
+    }
+
+    private static String screenVertex(String chain, Dialect d) {
+        return d.compareTo(Dialect.V26_4) >= 0 ? chain.replace("\"minecraft:core/screenquad\"", "\"minecraft:core/screentriangle\"") : chain;
+    }
+
+    private static String menuBlurChainOf() {
         StringBuilder passes = new StringBuilder("""
                     {
                       "vertex_shader": "minecraft:core/screenquad",
@@ -1729,6 +1871,15 @@ public final class Shaders {
      * {@code Globals} at 3 too, and the particles read this frame's camera.
      */
     public static String overlayChain(boolean particlesAfter) {
+        return overlayChainOf(particlesAfter);
+    }
+
+    /** {@link #overlayChain} for [d], with its screen vertex shader ({@link #menuBlurChain(Dialect)}). */
+    public static String overlayChain(Dialect d) {
+        return screenVertex(overlayChainOf(d == Dialect.V1_21_11), d);
+    }
+
+    private static String overlayChainOf(boolean particlesAfter) {
         StringBuilder passes = new StringBuilder(OUTLINE_PASSES);
         passes.append(",\n").append(keepPasses("minecraft:main", "ov_a", "ov_b", "ov_kept"));
         passes.append(",\n").append("""
@@ -1929,7 +2080,7 @@ public final class Shaders {
 
     /** A vertex shader of {@link #overlayChain}: 26.3 numbers the vertices as Vulkan does, 26.2 as OpenGL. */
     private static String overlayVertexShader(Dialect d, String body) {
-        return emit(placeholders(OVERLAY_VERTEX_HEAD + body).replace("@VERTEX@", d == Dialect.V26_3 ? "gl_VertexIndex" : "gl_VertexID"), d);
+        return emit(placeholders(OVERLAY_VERTEX_HEAD + body).replace("@VERTEX@", d.vulkan() ? "gl_VertexIndex" : "gl_VertexID"), d);
     }
 
     /**

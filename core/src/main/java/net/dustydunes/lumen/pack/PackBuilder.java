@@ -28,8 +28,8 @@ import java.util.zip.ZipOutputStream;
  * clients keep their copy: entries are written in a fixed order, all dated 0. Sounds and cursors are sorted by name for
  * the same reason, and each cursor keeps its glyph while the set of cursors is the same.
  *
- * <p>26.3's shaders are at the pack's root, and every older version's in an overlay for its formats, which replaces each
- * of them. 26.3's are in an overlay of their own as well: merged into another pack, the root is shared and the last copy
+ * <p>26.4's shaders are at the pack's root, and every older version's in an overlay for its formats, which replaces each
+ * of them. 26.4's are in an overlay of their own as well: merged into another pack, the root is shared and the last copy
  * of a file there wins, while other packs put their shaders in overlays, which a root file never beats. Of two overlays,
  * the one listed last wins.
  *
@@ -120,11 +120,11 @@ public final class PackBuilder {
     }
 
     /**
-     * The overlay directory a dialect's files are in: its own, and for 26.3, whose files are also the root's,
-     * {@code lumen_26_3}.
+     * The overlay directory a dialect's files are in: its own, and for 26.4, whose files are also the root's,
+     * {@code lumen_26_4}.
      */
     static String overlayOf(Shaders.Dialect dialect) {
-        return dialect.overlay() != null ? dialect.overlay() : "lumen_26_3";
+        return dialect.overlay() != null ? dialect.overlay() : "lumen_26_4";
     }
 
     private static String mcmeta() {
@@ -138,7 +138,7 @@ public final class PackBuilder {
         }
 
         int oldest = Shaders.Dialect.V1_21_11.minFormat;
-        int newest = Shaders.Dialect.V26_3.maxFormat;
+        int newest = Shaders.Dialect.V26_4.maxFormat;
         return """
                 {
                   "pack": {"description": "Lumen", "min_format": %d, "max_format": %d},
@@ -172,7 +172,7 @@ public final class PackBuilder {
                 entries.put(post + "overlay_mask.fsh", Shaders.overlayMaskFsh(d));
                 entries.put(post + "overlay_compose.fsh", Shaders.overlayComposeFsh(d));
                 entries.put(post + "overlay_outline.fsh", Shaders.overlayOutlineFsh(d));
-                if (d != Shaders.Dialect.V26_3) {
+                if (!d.vulkan()) {
                     entries.put(post + "overlay_relay.fsh", Shaders.overlayRelayFsh(d));
                     entries.put(post + "overlay_relay.vsh", Shaders.overlayRelayVsh(d));
                 }
@@ -184,8 +184,8 @@ public final class PackBuilder {
                 entries.put(post + "pointer_grow.fsh", Shaders.pointerGrowFsh(d));
                 entries.put(post + "pointer_fill.fsh", Shaders.pointerFillFsh(d));
 
-                entries.put(assets + "minecraft/post_effect/entity_outline.json", Shaders.overlayChain(d == Shaders.Dialect.V1_21_11));
-                entries.put(assets + "minecraft/post_effect/blur.json", Shaders.menuBlurChain());
+                entries.put(assets + "minecraft/post_effect/entity_outline.json", Shaders.overlayChain(d));
+                entries.put(assets + "minecraft/post_effect/blur.json", Shaders.menuBlurChain(d));
             }
         }
 
