@@ -82,6 +82,8 @@ final class OpenView implements View {
 
     long takeRtt;
 
+    boolean drewTaken;
+
     long keepBy;
 
     boolean aligning;

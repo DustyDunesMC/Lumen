@@ -387,6 +387,19 @@ public final class Views {
             long answered = System.nanoTime();
             view.takeRtt = answered - view.takeSentAt;
             view.takenAt = answered;
+            if (view.revealed || view.closed) return;
+            if (!this.show(view)) this.awaitNextFrame(view);
+        }));
+    }
+
+    /**
+     * A second ping, sent once the first was answered. The client handles its packets once a frame, before drawing, so
+     * answering this one says it drew the frame the signature came in. The panel, sent after that answer, comes in no
+     * earlier than two frames after the signature, however fast the client draws.
+     */
+    private void awaitNextFrame(OpenView view) {
+        this.wire.afterCaughtUp(view.player, () -> this.locked(() -> {
+            view.drewTaken = true;
             if (!view.revealed && !view.closed) this.show(view);
         }));
     }
@@ -396,10 +409,12 @@ public final class Views {
      * ping sent with the signature, and the panel will reach it at least 100 ms after it had the signature (a new entity is
      * first drawn a frame after it arrives, and the panel must not come before the world has been taken without it). It
      * had the signature before it answered, and the keep takes half a round trip to arrive as the answer took the other
-     * half, so the wait after the answer is that less the round trip.
+     * half, so the wait after the answer is that less the round trip. A client that proves sooner that it drew the frames
+     * in between ({@link #awaitNextFrame}) isn't made to wait out the rest.
      */
     private boolean taken(OpenView view) {
         if (view.takenAt == Long.MIN_VALUE) return false;
+        if (view.drewTaken) return true;
 
         long rtt = Math.min(view.player.getLatency() * 1_000_000L, view.takeRtt);
         return System.nanoTime() - view.takenAt >= KEEP_AFTER_NANOS - rtt;

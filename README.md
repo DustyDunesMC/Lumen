@@ -21,6 +21,8 @@ not MC GUI. resourcepack.ai did not make, approve or support it.
 
 - 2026-12-11: Lumen's own code switches to American spelling (color, center), and the default pack prompt now
   says "full color". Code kept from MC GUI keeps its spelling.
+- 2026-12-25: An overlay opens as soon as the client has shown it drew the world without the panel, where it used
+  to wait at least 100 ms.
 
 ## License
 

@@ -249,6 +249,30 @@ class LumenViewsTest {
         }
     }
 
+    @Test
+    void anOverlaysClientIsAskedAgainWhetherItDrewTheWorldItTook(Env env) {
+        try (Lumen lumen = lumen()) {
+            var connection = env.createConnection();
+            Player player = connection.connect(env.createFlatInstance(), STANDING);
+            loadPack(player);
+            Collector<PingPacket> first = connection.trackIncoming(PingPacket.class);
+            Canvas canvas = lumen.canvas(4, 3);
+            canvas.transparency(true);
+
+            View view = lumen.openView(player, new Recording(canvas), new ViewOptions(0, true, true));
+            List<PingPacket> taken = first.collect();
+            Collector<PingPacket> second = connection.trackIncoming(PingPacket.class);
+            for (PingPacket ping : taken) packet(player, new ClientPongPacket(ping.id()));
+
+            assertFalse(view.shown(), "its frame with the signature may not be drawn yet");
+            List<PingPacket> drawn = second.collect();
+            assertEquals(1, drawn.size(), "asked again, once");
+
+            packet(player, new ClientPongPacket(drawn.getFirst().id()));
+            awaitShown(env, view);
+        }
+    }
+
     private static Lumen lumen() {
         return Lumen.builder().packServer(new PackServerOptions(false, "", 0, "")).build();
     }
