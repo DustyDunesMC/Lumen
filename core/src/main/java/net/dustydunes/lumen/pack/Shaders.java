@@ -1371,6 +1371,9 @@ public final class Shaders {
      * pointer and returns; anything else is vanilla's (or, merged, the other plugin's) to draw. It reads nothing vanilla's
      * vertex shader does not write: a view and the pointer come in {@code vertexColor} ({@link #ENCODED_VIEW}), and a map
      * on a wall is found here, pixel by pixel, by its marker, so walls draw whoever's text.vsh runs.
+     *
+     * <p>26.4 compiles GUI text and see-through text alike, so there the projection tells them apart ({@code mcb_gui}). And
+     * a shader that writes {@code gl_FragDepth} anywhere must write it on every path, so ours writes it first.
      */
     public static String textFsh(Dialect d, Palette palette) {
         boolean oit = d.vulkan();
@@ -1407,8 +1410,6 @@ public final class Shaders {
                     gl_FragDepth = gl_FragCoord.z;
                     if (mcb_fragment(mcbFootprint)) return;
                 """ : d == Dialect.V26_4 ? """
-                    // 26.4 compiles GUI text and see-through text alike, so the projection tells them apart (mcb_gui), and a
-                    // shader that writes gl_FragDepth anywhere must write it on every path.
                     gl_FragDepth = gl_FragCoord.z;
                 #ifndef IS_GRAYSCALE
                     if (!mcb_gui() && mcb_fragment(mcbFootprint)) return;
