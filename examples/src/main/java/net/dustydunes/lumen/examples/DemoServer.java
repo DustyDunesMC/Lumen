@@ -14,7 +14,7 @@ import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.timer.TaskSchedule;
 
 /**
- * A Minestom server that shows Lumen working: join {@code localhost:25575} with a 26.3 client, accept the pack, and a
+ * A Minestom server that shows Lumen working: join {@code localhost:25575} with a 26.4.1 client, accept the pack, and a
  * camp notice board is on a wall in front of you. It pins notices, opens the journal fullscreen, the satchel as a
  * blurred overlay and a server list every player shares, whose counts change every two seconds; sneak to get up.
  */
