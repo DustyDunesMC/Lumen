@@ -82,6 +82,10 @@ final class OpenView implements View {
 
     long takeRtt;
 
+    int framesDrawn;
+
+    boolean awaitingFrame;
+
     boolean drewTaken;
 
     long keepBy;

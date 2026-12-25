@@ -262,13 +262,20 @@ class LumenViewsTest {
             View view = lumen.openView(player, new Recording(canvas), new ViewOptions(0, true, true));
             List<PingPacket> taken = first.collect();
             Collector<PingPacket> second = connection.trackIncoming(PingPacket.class);
+            packet(player, new ClientTickEndPacket());
             for (PingPacket ping : taken) packet(player, new ClientPongPacket(ping.id()));
+            assertEquals(List.of(), second.collect(), "a tick from before its answer proves nothing");
 
-            assertFalse(view.shown(), "its frame with the signature may not be drawn yet");
+            second = connection.trackIncoming(PingPacket.class);
+            packet(player, new ClientTickEndPacket());
+            packet(player, new ClientTickEndPacket());
             List<PingPacket> drawn = second.collect();
             assertEquals(1, drawn.size(), "asked again, once");
 
             packet(player, new ClientPongPacket(drawn.getFirst().id()));
+            assertFalse(view.shown(), "both pings may have been answered in one burst, before a frame was drawn");
+
+            packet(player, new ClientTickEndPacket());
             awaitShown(env, view);
         }
     }

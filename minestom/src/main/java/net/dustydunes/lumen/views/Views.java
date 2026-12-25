@@ -387,21 +387,29 @@ public final class Views {
             long answered = System.nanoTime();
             view.takeRtt = answered - view.takeSentAt;
             view.takenAt = answered;
-            if (view.revealed || view.closed) return;
-            if (!this.show(view)) this.awaitNextFrame(view);
+            if (!view.revealed && !view.closed) this.show(view);
         }));
     }
 
     /**
-     * A second ping, sent once the first was answered. The client handles its packets once a frame, before drawing, so
-     * answering this one says it drew the frame the signature came in. The panel, sent after that answer, comes in no
-     * earlier than two frames after the signature, however fast the client draws.
+     * The client's tick ended while its overlay takes the world. A client handles every packet it has, then ticks, then
+     * draws, so a tick that ended after a pong says those packets were done with, and whatever is sent now comes in
+     * after a frame of theirs was drawn. A pong alone doesn't say that: a client busy with a burst of packets may answer
+     * two pings before it draws again. So the first tick after the take's answer sends a second ping, and the first
+     * after that one's answer proves the frames were drawn: the panel, sent then, comes in no earlier than two frames
+     * after the signature, however fast the client draws and however short the way to it is.
      */
-    private void awaitNextFrame(OpenView view) {
-        this.wire.afterCaughtUp(view.player, () -> this.locked(() -> {
-            view.drewTaken = true;
-            if (!view.revealed && !view.closed) this.show(view);
-        }));
+    private void drewFrame(OpenView view) {
+        if (view.revealed || view.closed || view.takenAt == Long.MIN_VALUE || view.awaitingFrame) return;
+
+        view.awaitingFrame = true;
+        if (view.framesDrawn++ == 0) {
+            this.wire.afterCaughtUp(view.player, () -> this.locked(() -> view.awaitingFrame = false));
+            return;
+        }
+
+        view.drewTaken = true;
+        this.show(view);
     }
 
     /**
@@ -410,7 +418,7 @@ public final class Views {
      * first drawn a frame after it arrives, and the panel must not come before the world has been taken without it). It
      * had the signature before it answered, and the keep takes half a round trip to arrive as the answer took the other
      * half, so the wait after the answer is that less the round trip. A client that proves sooner that it drew the frames
-     * in between ({@link #awaitNextFrame}) isn't made to wait out the rest.
+     * in between ({@link #drewFrame}) isn't made to wait out the rest.
      */
     private boolean taken(OpenView view) {
         if (view.takenAt == Long.MIN_VALUE) return false;
@@ -618,13 +626,19 @@ public final class Views {
 
     /**
      * One of [player]'s client's ticks ended. A client sends its rotation only when it changed, after that tick's clicks
-     * and before this: a click no rotation has followed by now was made with the mouse still, where the pointer is.
+     * and before this: a click no rotation has followed by now was made with the mouse still, where the pointer is. While
+     * an overlay opens, it says instead that the client is done with the packets it had ({@link #drewFrame}).
      */
     public void tickEnded(Player player) {
         OpenView view = this.views.get(player.getUuid());
-        if (view == null || !view.revealed || view.closed || view.awaitingTeleport) return;
+        if (view == null || view.closed) return;
 
-        if (view.clicksPlaced != view.clicksSeen) this.placeClicks(view);
+        if (!view.revealed) {
+            if (view.stage == 1) this.locked(() -> this.drewFrame(view));
+            return;
+        }
+
+        if (!view.awaitingTeleport && view.clicksPlaced != view.clicksSeen) this.placeClicks(view);
     }
 
     /**
