@@ -18,6 +18,7 @@ import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.entity.RelativeFlags;
 import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.event.player.PlayerGameModeChangeEvent;
 import net.minestom.server.event.player.PlayerHandAnimationEvent;
 import net.minestom.server.event.player.PlayerPacketEvent;
 import net.minestom.server.event.player.PlayerResourcePackStatusEvent;
@@ -28,9 +29,11 @@ import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.client.common.ClientPongPacket;
 import net.minestom.server.network.packet.client.play.ClientPlayerRotationPacket;
 import net.minestom.server.network.packet.client.play.ClientPunchPacket;
+import net.minestom.server.network.packet.client.play.ClientSpectatorActionPacket;
 import net.minestom.server.network.packet.client.play.ClientTeleportConfirmPacket;
 import net.minestom.server.network.packet.client.play.ClientTickEndPacket;
 import net.minestom.server.network.packet.server.common.PingPacket;
+import net.minestom.server.network.packet.server.play.ChangeGameStatePacket;
 import net.minestom.server.network.packet.server.play.EntityPositionSyncPacket;
 import net.minestom.server.network.packet.server.play.MapDataPacket;
 import net.minestom.server.network.packet.server.play.PlayerPositionAndLookPacket;
@@ -137,6 +140,45 @@ class LumenViewsTest {
     }
 
     @Test
+    void aSeatedPlayersClientDrawsNoHudUntilTheyGetUp(Env env) {
+        try (Lumen lumen = lumen()) {
+            var connection = env.createConnection();
+            Player player = connection.connect(env.createFlatInstance(), STANDING);
+            loadPack(player);
+
+            Collector<ChangeGameStatePacket> seated = connection.trackIncoming(ChangeGameStatePacket.class);
+            View view = lumen.openView(player, new Recording(lumen.canvas(4, 3)), ViewOptions.DEFAULT);
+            awaitShown(env, view);
+            env.tickWhile(() -> !player.isFlying(), Duration.ofSeconds(10));
+
+            assertEquals(GameMode.SPECTATOR, lastMode(seated), "a spectator's client leaves out the hotbar, hearts and crosshair");
+            assertEquals(GameMode.ADVENTURE, player.getGameMode(), "the player list keeps their wheel and number keys working");
+
+            Collector<ChangeGameStatePacket> up = connection.trackIncoming(ChangeGameStatePacket.class);
+            lumen.closeView(player);
+            assertEquals(GameMode.SURVIVAL, lastMode(up));
+        }
+    }
+
+    @Test
+    void closingGivesTheHudBackWhenAListenerKeepsTheirMode(Env env) {
+        try (Lumen lumen = lumen()) {
+            var connection = env.createConnection();
+            Player player = connection.connect(env.createFlatInstance(), STANDING);
+            loadPack(player);
+            View view = lumen.openView(player, new Recording(lumen.canvas(4, 3)), ViewOptions.DEFAULT);
+            awaitShown(env, view);
+            env.tickWhile(() -> !player.isFlying(), Duration.ofSeconds(10));
+
+            env.process().eventHandler().addListener(PlayerGameModeChangeEvent.class, event -> event.setCancelled(true));
+
+            Collector<ChangeGameStatePacket> up = connection.trackIncoming(ChangeGameStatePacket.class);
+            lumen.closeView(player);
+            assertEquals(GameMode.ADVENTURE, lastMode(up));
+        }
+    }
+
+    @Test
     void closingPutsThePlayerBackExactly(Env env) {
         try (Lumen lumen = lumen()) {
             Player player = env.createConnection().connect(env.createFlatInstance(), STANDING);
@@ -201,6 +243,26 @@ class LumenViewsTest {
             String click = content.calls.stream().filter(call -> call.startsWith("click")).findFirst().orElseThrow();
             assertEquals("click " + view.pointerX() + " " + view.pointerY() + " LEFT", click);
             assertTrue(view.pointerX() < 256);
+        }
+    }
+
+    @Test
+    void aSpectatorsAttackIsALeftClick(Env env) {
+        try (Lumen lumen = lumen()) {
+            Player player = env.createConnection().connect(env.createFlatInstance(), STANDING);
+            loadPack(player);
+            Recording content = new Recording(lumen.canvas(4, 3));
+            View view = lumen.openView(player, content, ViewOptions.DEFAULT);
+            awaitShown(env, view);
+            float straight = player.getPosition().yaw();
+            packet(player, new ClientTeleportConfirmPacket(0, player.getPosition()));
+
+            packet(player, new ClientSpectatorActionPacket(null));
+            packet(player, new ClientPlayerRotationPacket(straight - 10, -5, (byte) 0));
+            packet(player, new ClientTickEndPacket());
+
+            List<String> clicks = content.calls.stream().filter(call -> call.startsWith("click")).toList();
+            assertEquals(List.of("click " + view.pointerX() + " " + view.pointerY() + " LEFT"), clicks);
         }
     }
 
@@ -296,6 +358,12 @@ class LumenViewsTest {
 
     private static void packet(Player player, net.minestom.server.network.packet.client.ClientPacket packet) {
         EventDispatcher.call(new PlayerPacketEvent(player, packet));
+    }
+
+    private static GameMode lastMode(Collector<ChangeGameStatePacket> packets) {
+        List<ChangeGameStatePacket> modes = packets.collect().stream().filter(packet -> packet.reason() == ChangeGameStatePacket.Reason.CHANGE_GAMEMODE).toList();
+
+        return GameMode.values()[(int) modes.getLast().value()];
     }
 
     private static void awaitShown(Env env, View view) {

@@ -163,8 +163,6 @@ public final class PackBuilder {
                 String core = assets + "minecraft/shaders/core/";
                 entries.put(core + d.textShader() + ".vsh", Shaders.textVsh(d, this.palette));
                 entries.put(core + d.textShader() + ".fsh", Shaders.textFsh(d, this.palette));
-                entries.put(core + "position_tex_color.vsh", Shaders.positionTexColorVsh(d));
-                entries.put(core + "position_tex_color.fsh", Shaders.positionTexColorFsh(d));
 
                 String post = assets + NAMESPACE + "/shaders/post/";
                 entries.put(post + "overlay_take.fsh", Shaders.overlayTakeFsh(d));

@@ -194,34 +194,25 @@ class ShadersTest {
     /**
      * Our text shaders declare exactly vanilla's varyings, every dialect: what text.vsh tells text.fsh rides in vanilla's
      * own vertexColor (Shaders.ENCODED_VIEW). So either half of ours links with anybody's other half; a pack whose two
-     * halves do not link is dropped whole by the client. position_tex_color has varyings of its own, so both its halves
-     * always ship, and they must agree with each other.
+     * halves do not link is dropped whole by the client.
      */
     @Test
     void ourShadersDeclareOnlyVanillasVaryings() {
         for (Shaders.Dialect d : Shaders.Dialect.values()) {
             assertEquals(varyings(Shaders.vanillaTextVsh(d)), varyings(Shaders.textVsh(d, PALETTE)), d + " text.vsh");
             assertEquals(varyings(Shaders.vanillaTextFsh(d)), varyings(Shaders.textFsh(d, PALETTE)), d + " text.fsh");
-            assertEquals(varyings(Shaders.positionTexColorVsh(d)).stream().filter(v -> v.matches(".*\\bout\\b.*")).map(v -> v.replaceFirst("\\bout\\b", "in")).toList(),
-                    varyings(Shaders.positionTexColorFsh(d)).stream().filter(v -> !v.contains("fragColor")).toList(),
-                    d + " position_tex_color's halves");
         }
     }
 
-    /** Both halves of position_tex_color are in the pack for every dialect, so Dialog Engine's pair never meets half of ours. */
+    /**
+     * Mods draw their own pictures with position_tex_color through pipelines that lack blocks of ours, and the game then
+     * refuses the shader in every frame, so the pack leaves it alone in every version.
+     */
     @Test
-    void positionTexColorShipsBothHalves() throws Exception {
+    void leavesTheSpriteShaderToTheGame() throws Exception {
         byte[] zip = new PackBuilder(PALETTE).build().bytes();
-        java.util.Set<String> files = new java.util.HashSet<>();
         try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
-            for (java.util.zip.ZipEntry entry; (entry = in.getNextEntry()) != null; ) files.add(entry.getName());
-        }
-        for (Shaders.Dialect d : Shaders.Dialect.values()) {
-            String prefix = PackBuilder.overlayOf(d) + "/";
-            for (String half : java.util.List.of("vsh", "fsh")) {
-                String path = prefix + "assets/minecraft/shaders/core/position_tex_color." + half;
-                assertTrue(files.contains(path), d + " lacks " + path + " in " + files);
-            }
+            for (java.util.zip.ZipEntry entry; (entry = in.getNextEntry()) != null; ) assertFalse(entry.getName().contains("position_tex_color"), entry.getName());
         }
     }
 
@@ -428,7 +419,7 @@ class ShadersTest {
     }
 
     /**
-     * Writes every text and position_tex_color shader, per dialect, to build/shader-dump/, for a compile and link on a
+     * Writes every text shader, per dialect, to build/shader-dump/, for a compile and link on a
      * real driver (the GPU check described in NOTES.md); asserts nothing itself.
      */
     @Test
@@ -439,8 +430,6 @@ class ShadersTest {
             java.nio.file.Files.createDirectories(out);
             java.nio.file.Files.writeString(out.resolve("text.vsh"), Shaders.textVsh(d, PALETTE));
             java.nio.file.Files.writeString(out.resolve("text.fsh"), Shaders.textFsh(d, PALETTE));
-            java.nio.file.Files.writeString(out.resolve("position_tex_color.vsh"), Shaders.positionTexColorVsh(d));
-            java.nio.file.Files.writeString(out.resolve("position_tex_color.fsh"), Shaders.positionTexColorFsh(d));
         }
     }
 }
