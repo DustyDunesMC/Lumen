@@ -249,6 +249,37 @@ class LumenViewsTest {
         }
     }
 
+    @Test
+    void anOverlaysClientIsAskedAgainWhetherItDrewTheWorldItTook(Env env) {
+        try (Lumen lumen = lumen()) {
+            var connection = env.createConnection();
+            Player player = connection.connect(env.createFlatInstance(), STANDING);
+            loadPack(player);
+            Collector<PingPacket> first = connection.trackIncoming(PingPacket.class);
+            Canvas canvas = lumen.canvas(4, 3);
+            canvas.transparency(true);
+
+            View view = lumen.openView(player, new Recording(canvas), new ViewOptions(0, true, true));
+            List<PingPacket> taken = first.collect();
+            Collector<PingPacket> second = connection.trackIncoming(PingPacket.class);
+            packet(player, new ClientTickEndPacket());
+            for (PingPacket ping : taken) packet(player, new ClientPongPacket(ping.id()));
+            assertEquals(List.of(), second.collect(), "a tick from before its answer proves nothing");
+
+            second = connection.trackIncoming(PingPacket.class);
+            packet(player, new ClientTickEndPacket());
+            packet(player, new ClientTickEndPacket());
+            List<PingPacket> drawn = second.collect();
+            assertEquals(1, drawn.size(), "asked again, once");
+
+            packet(player, new ClientPongPacket(drawn.getFirst().id()));
+            assertFalse(view.shown(), "both pings may have been answered in one burst, before a frame was drawn");
+
+            packet(player, new ClientTickEndPacket());
+            awaitShown(env, view);
+        }
+    }
+
     private static Lumen lumen() {
         return Lumen.builder().packServer(new PackServerOptions(false, "", 0, "")).build();
     }

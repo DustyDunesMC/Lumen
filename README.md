@@ -23,6 +23,8 @@ not MC GUI. resourcepack.ai did not make, approve or support it.
   says "full color". Code kept from MC GUI keeps its spelling.
 - 2026-12-20: Lumen moves to Minecraft 26.4.1 and Minestom `2026.12.17a-26.4.1`. The pack has shaders for 26.4 at its
   root, and those for 26.3 in an overlay of their own.
+- 2026-12-25: An overlay opens as soon as the client has shown it drew the world without the panel, where it used
+  to wait at least 100 ms.
 
 ## License
 

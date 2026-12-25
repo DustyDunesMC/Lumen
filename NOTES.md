@@ -1224,6 +1224,13 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
   100 ms after the client had the signature (`Views.taken`, the round trip
   counting towards it): the client must have drawn a frame with the glowing
   switch before the panel reaches it, or the panel is in the picture taken.
+  A client can prove that sooner (Lumen, 2026-12-25): it handles every packet
+  it has, then ticks, then draws (`Minecraft.runTick`). A pong alone proves no
+  frame, since a client busy with a burst answers pings that come in meanwhile
+  before it draws. A tick that ends after the pong does, so the first tick end
+  after the take's pong sends a second ping, and the first after that one's
+  pong sends the panel (`Views.drewFrame`). The keep goes at whichever comes
+  first, so a slow connection never waits for the second round trip.
   If the ping never comes back the keep waits out `KEEP_TIMEOUT` (1 s): an
   overlay then opens exactly a second after the command, the world plain for
   that second (a server owner, 2026-10-27, on localhost). A plugin that drops pongs
