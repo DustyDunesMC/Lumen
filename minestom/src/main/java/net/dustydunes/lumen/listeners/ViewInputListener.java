@@ -36,6 +36,7 @@ import net.minestom.server.network.packet.client.play.ClientPlayerBlockPlacement
 import net.minestom.server.network.packet.client.play.ClientPlayerPositionAndRotationPacket;
 import net.minestom.server.network.packet.client.play.ClientPlayerRotationPacket;
 import net.minestom.server.network.packet.client.play.ClientPunchPacket;
+import net.minestom.server.network.packet.client.play.ClientSpectatorActionPacket;
 import net.minestom.server.network.packet.client.play.ClientTeleportConfirmPacket;
 import net.minestom.server.network.packet.client.play.ClientTickEndPacket;
 import net.minestom.server.network.packet.client.play.ClientUseItemPacket;
@@ -52,7 +53,8 @@ import java.util.concurrent.locks.ReentrantLock;
  * sends before the same tick's rotation, so the rotation after it says where the pointer was), the end of each client
  * tick, and the drop key, which the client sends whatever their hand holds. Then events: sneaking gets them up; the
  * movement keys, jump and sprint are keys; the wheel scrolls and the number keys press, and the hotbar snaps back;
- * the swap-hands key presses; their arm's swing is a left click and a use of the view's click target a right one.
+ * the swap-hands key presses; a spectator's attack, which is what their client takes itself for (see {@code PlayerHold}), or
+ * their arm's swing is a left click, and a use of the view's click target a right one.
  * Nothing they do while seated breaks or uses a block, drops an item, moves an item in their inventory or reaches chat.
  * Suffocating, cramming and falling do not hurt them; any other harm gets them up to deal with it. A push moves them by
  * nothing, and a teleport, a death or joining another instance closes the view.
@@ -93,6 +95,7 @@ public final class ViewInputListener {
             case ClientPlayerActionPacket action -> this.onAction(player, action);
             case ClientPunchPacket punch -> this.views.clicked(player);
             case ClientAttackPacket attack -> this.views.clicked(player);
+            case ClientSpectatorActionPacket attack -> this.onSpectatorAttack(player);
             case ClientInteractEntityPacket interact -> this.views.clicked(player);
             case ClientUseItemPacket use -> this.views.clicked(player);
             case ClientPlayerBlockPlacementPacket place -> this.views.clicked(player);
@@ -100,6 +103,11 @@ public final class ViewInputListener {
             default -> {
             }
         }
+    }
+
+    private void onSpectatorAttack(Player player) {
+        this.views.clicked(player);
+        this.views.swung(player);
     }
 
     private void onAction(Player player, ClientPlayerActionPacket action) {

@@ -17,8 +17,6 @@ import java.util.regex.Pattern;
  *       {@code text.vsh} stretches that view to fill their window. Where a map is transparent (map
  *       colours 0-3) the world behind shows, and on a seated player's own view under the view's tint
  *       (the text pipeline blends: {@code BlendFunction.TRANSLUCENT}).</li>
- *   <li>{@code position_tex_color} hides the hotbar, hearts, crosshair and vignette, but only for a
- *       seated player, and for any flagged camera the game's in-wall, underwater and fire overlays.</li>
  *   <li>A post effect, {@code post_effect/entity_outline.json}, which the game runs whenever a glowing
  *       entity is drawn: besides the outlines, it keeps the world an overlay page's player saw when it
  *       opened and shows it, still, round the panel ({@link #overlayChain}).</li>
@@ -31,6 +29,11 @@ import java.util.regex.Pattern;
  *       of the picture, so it does not show under the pause menu beside the system's own cursor
  *       ({@link #menuBlurChain}).</li>
  * </ol>
+ *
+ * <p>{@code position_tex_color}, which draws the hotbar, hearts and crosshair, is left to the game. Mods draw their own
+ * pictures with it through pipelines that have no {@code Globals}, and since 26.4 the game refuses to build a shader that
+ * declares a block its pipeline lacks, again for every picture in every frame. The text shader has the same risk with a
+ * mod that draws text through a pipeline of its own.
  *
  * <p>"Seated" is read from {@code Globals.CameraOffset}: the engine puts a seated player's camera at a
  * block fraction of k/16 + 3/128 along the view's normal and 0 or 1/2 on the other two axes, or for an
@@ -320,24 +323,6 @@ public final class Shaders {
     }
 
     /** Uniform blocks, in each version's member order (std140: the order IS the layout). */
-    private static String dynamicTransforms(Dialect d) {
-        return d.vulkan() ? """
-                layout(std140) uniform DynamicTransforms {
-                    mat4 ModelViewMat;
-                    mat4 TextureMat;
-                    vec4 ColorModulator;
-                    vec3 ModelOffset;
-                };
-                """ : """
-                layout(std140) uniform DynamicTransforms {
-                    mat4 ModelViewMat;
-                    vec4 ColorModulator;
-                    vec3 ModelOffset;
-                    mat4 TextureMat;
-                };
-                """;
-    }
-
     private static String globals(Dialect d) {
         return d.vulkan() ? """
                 layout(std140) uniform Globals {
@@ -361,12 +346,6 @@ public final class Shaders {
                 };
                 """;
     }
-
-    private static final String PROJECTION = """
-            layout(std140) uniform Projection {
-                mat4 ProjMat;
-            };
-            """;
 
     /** Vertex side: the GUI position of the vertex, the GUI size, and whether this client is seated. */
     private static final String VERTEX_HELPERS = """
@@ -395,15 +374,6 @@ public final class Shaders {
     /** Fragment side: rectangles in GUI pixels. */
     private static final String FRAGMENT_HELPERS = """
             bool mcb_in(vec2 p, vec2 a, vec2 b) { return p.x >= a.x && p.x <= b.x && p.y >= a.y && p.y <= b.y; }
-            bool mcb_hud(vec2 pos, vec2 size) {
-                float cx = floor(size.x / 2.0);
-                return mcb_in(pos, vec2(cx - 122.0, size.y - 24.0), vec2(cx + 122.0, size.y))
-                    || mcb_in(pos, vec2(cx - 92.0, size.y - 64.0), vec2(cx + 92.0, size.y - 22.0));
-            }
-            bool mcb_crosshair(vec2 pos, vec2 size) {
-                vec2 c = floor(size / 2.0);
-                return mcb_in(pos, c - 9.0, c + 9.0);
-            }
             """;
 
     private static String helpers(String src) {
@@ -436,9 +406,6 @@ public final class Shaders {
         String b = body.isEmpty() || body.endsWith("\n") ? body : body + "\n";
         return MERGE_MARKER + "begin " + name + " v" + version + "\n" + b + MERGE_MARKER + "end " + name + "\n";
     }
-
-    /** What vanilla's {@code main} becomes in our sprite shaders ({@code position_tex_color}). */
-    static final String SPRITE_VERTEX_BASE = "mcgui_sprite_vertex", SPRITE_FRAGMENT_BASE = "mcgui_sprite_fragment";
 
     /**
      * Vanilla's own top-level imports and declarations, every one outside any {@code #if}, commented out: what our code
@@ -839,149 +806,6 @@ public final class Shaders {
         };
     }
 
-    /** Vanilla's {@code position_tex_color.vsh}: it cannot import (it is used during startup), so it inlines its blocks. */
-    static String vanillaPositionTexColorVsh(Dialect d) {
-        boolean v263 = d.vulkan();
-        return "#version 330\n" + (v263 ? "#extension GL_ARB_separate_shader_objects : require\n" : "") + "\n"
-                + "// Can't moj_import in things used during startup, when resource packs don't exist.\n"
-                + "// This is a copy of dynamicimports.glsl and projection.glsl\n"
-                + dynamicTransforms(d) + PROJECTION + "\n"
-                + (v263 ? """
-                        layout(location = 0) in vec3 Position;
-                        layout(location = 1) in vec2 UV0;
-                        layout(location = 2) in vec4 Color;
-
-                        layout(location = 0) out vec2 texCoord0;
-                        layout(location = 1) out vec4 vertexColor;
-                        """ : """
-                        in vec3 Position;
-                        in vec2 UV0;
-                        in vec4 Color;
-
-                        out vec2 texCoord0;
-                        out vec4 vertexColor;
-                        """) + """
-
-                void main() {
-                    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
-
-                    texCoord0 = UV0;
-                    vertexColor = Color;
-                }
-                """;
-    }
-
-    // ---------------------------------------------------------------- position_tex_color
-
-    /**
-     * {@code position_tex_color}, both halves, which always ship together: a pack that brings its own pair (Dialog
-     * Engine's drawn dialogs read a varying of their own) then never meets one half of ours, so the two always link.
-     * The HUD is hidden per pixel in the fragment shader: hidden per vertex, the alpha fades across any quad that has
-     * a corner in the hidden area (a menu's buttons round the crosshair), and the hotbar stayed on 26.3.
-     * <p>
-     * Written as the text shader is ({@link #marked}): vanilla's file with its {@code main} renamed and ours after it,
-     * between merge markers, so RP Engine and Dialog Engine can put ours and the sprite shader a Studio dialog brings
-     * (the one that hides its footer button) into one file. Before 0.9.0 it was one unmarked file, and a server with
-     * both saw whichever pack was on top.
-     */
-    public static String positionTexColorVsh(Dialect d) {
-        String vanilla = """
-                #version 330
-                #extension GL_ARB_separate_shader_objects : require
-
-                """ + dynamicTransforms(d) + PROJECTION + """
-
-                layout(location = 0) in vec3 Position;
-                layout(location = 1) in vec2 UV0;
-                layout(location = 2) in vec4 Color;
-
-                layout(location = 0) out vec2 texCoord0;
-                layout(location = 1) out vec4 vertexColor;
-
-                void main() {
-                    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
-
-                    texCoord0 = UV0;
-                    vertexColor = Color;
-                }
-                """;
-        String declarations = MERGE_MARKER + "provides CameraBlockPos GlintAlpha CameraOffset GameTime ScreenSize MenuBlurRadius UseRgss\n"
-                + include(d, "globals.glsl") + """
-                layout(location = 2) out vec2 mcbPos;
-                layout(location = 3) flat out vec2 mcbSize;
-                layout(location = 4) flat out float mcbSeated;
-                """;
-        String epilogue = helpers(VERTEX_HELPERS) + """
-
-                void main() {
-                    mcgui_sprite_vertex();
-                    mcbPos = (ModelViewMat * vec4(Position, 1.0)).xy;
-                    mcbSize = mcb_gui_size();
-                    mcbSeated = mcb_seated_now();
-                    // The game's screen effects (ScreenEffectRenderer: the inside-a-block, underwater and fire overlays) are
-                    // the only draws here in perspective within two blocks of the eye. They follow the player, not the
-                    // camera, and a view's player can be held inside a wall (Views: the seat behind a camera with no room
-                    // round it): on a flagged camera they would cover the view, so nothing of them is drawn.
-                    if (ProjMat[3][3] != 1.0 && mcb_flag_axis() >= 0 && length((ModelViewMat * vec4(Position, 1.0)).xyz) < 2.0) {
-                        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-                    }
-                }
-                """;
-        return emit(marked(vanilla, "vertex", SPRITE_VERTEX_BASE, declarations, epilogue, d.vulkan() ? 2 : 1), d);
-    }
-
-    public static String positionTexColorFsh(Dialect d) {
-        String vanilla = """
-                #version 330
-                #extension GL_ARB_separate_shader_objects : require
-
-                """ + dynamicTransforms(d) + """
-
-                uniform sampler2D Sampler0;
-
-                layout(location = 0) in vec2 texCoord0;
-                layout(location = 1) in vec4 vertexColor;
-
-                layout(location = 0) out vec4 fragColor;
-
-                void main() {
-                    vec4 color = texture(Sampler0, texCoord0) * vertexColor;
-                    if (color.a == 0.0) {
-                        discard;
-                    }
-                    fragColor = color * ColorModulator;
-                }
-                """;
-        String declarations = """
-                layout(location = 2) in vec2 mcbPos;
-                layout(location = 3) flat in vec2 mcbSize;
-                layout(location = 4) flat in float mcbSeated;
-                """;
-        String epilogue = FRAGMENT_HELPERS + """
-
-                void main() {
-                    if (mcbSeated > 0.5) {
-                        // 16x16 textures are the dimmed tiles behind menus (Esc, options): never cut.
-                        if (textureSize(Sampler0, 0) != ivec2(16, 16)) {
-                            ivec2 mcbTexSize = textureSize(Sampler0, 0);
-                            // The vignette is the only standalone 256x256 texture the HUD draws.
-                            if (mcbTexSize == ivec2(256, 256)) discard;
-                            // Atlases and the game's HUD textures are powers of two. A picture drawn into a target first
-                            // is the size of what it shows: a minimap mod's (Xaero's picture-in-picture, JourneyMap's
-                            // window-sized layer) and the game's own pictures-in-picture.
-                            if ((mcbTexSize.x & (mcbTexSize.x - 1)) != 0 || (mcbTexSize.y & (mcbTexSize.y - 1)) != 0) discard;
-                            if (mcb_hud(mcbPos, mcbSize)) discard;
-                        }
-                        // The crosshair is pure white; a menu button in the middle of the window is not.
-                        if (mcb_crosshair(mcbPos, mcbSize)
-                                && all(greaterThan((texture(Sampler0, texCoord0) * vertexColor).rgb, vec3(0.99)))) discard;
-                    }
-                    mcgui_sprite_fragment();
-                }
-                """;
-        return emit(marked(vanilla, "fragment", SPRITE_FRAGMENT_BASE, declarations, epilogue, d.vulkan() ? 2 : 1), d);
-    }
-
     /** A shader written for its dialect already: only the lines are trimmed, as {@link #emit} does. */
     private static String emitAsIs(String src) {
         return src.lines().map(String::strip).reduce((a, b) -> a + "\n" + b).orElse("") + "\n";
@@ -1152,7 +976,7 @@ public final class Shaders {
                 return ivec4(mcb_symbol(ivec2(4, 0)), mcb_symbol(ivec2(5, 0)), mcb_symbol(ivec2(4, 1)), mcb_symbol(ivec2(5, 1)));
             }
 
-            // GUI text: the XP level over the hotbar is hidden while seated, like the rest of the HUD (position_tex_color).
+            // GUI text: the XP level over the hotbar is hidden while seated, like the rest of the HUD (PlayerHold).
             void mcb_gui_vertex() {
                 if (mcb_seated_now() > 0.5) {
                     vec2 mcbPos = (ModelViewMat * vec4(Position, 1.0)).xy;

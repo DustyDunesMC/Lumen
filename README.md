@@ -25,6 +25,9 @@ not MC GUI. resourcepack.ai did not make, approve or support it.
   root, and those for 26.3 in an overlay of their own.
 - 2026-12-25: An overlay opens as soon as the client has shown it drew the world without the panel, where it used
   to wait at least 100 ms.
+- 2026-12-25: The pack no longer replaces the game's `position_tex_color` shader, which made mods that draw with it,
+  such as Essential, fail in every frame. The client leaves the hotbar, hearts and crosshair out by itself, as it is
+  told it is in spectator mode while a view is open.
 
 ## License
 
