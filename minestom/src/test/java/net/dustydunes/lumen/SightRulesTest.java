@@ -45,11 +45,7 @@ class SightRulesTest {
             Watched player = (Watched) env.createConnection().connect(env.createFlatInstance(), STANDING);
             EventDispatcher.call(new PlayerResourcePackStatusEvent(player, ResourcePack.ID, ResourcePackStatus.SUCCESSFULLY_LOADED));
 
-            View view = lumen.openView(player, new Picture(lumen.canvas(4, 3)), ViewOptions.DEFAULT);
-            tick(env);
-            for (int wait = 0; wait < 500 && !view.shown(); wait++) Thread.sleep(10);
-
-            assertTrue(view.shown(), "the sender shows it between ticks");
+            assertTrue(shownBetweenTicks(env, lumen, player), "the sender shows it between ticks");
             assertEquals(List.of(), player.outsideATick);
             assertEquals(0, player.changes);
 
@@ -78,6 +74,27 @@ class SightRulesTest {
             assertTrue(player.isViewer(other));
             assertTrue(other.isViewer(player));
         }
+    }
+
+    /**
+     * Opens a view until the sender shows one between ticks. A picture that is out during a tick is shown by that tick or the
+     * next one instead, as the sender never waits for a tick.
+     */
+    private static boolean shownBetweenTicks(Env env, Lumen lumen, Watched player) throws InterruptedException {
+        for (int attempt = 0; attempt < 20; attempt++) {
+            player.changes = 0;
+            View view = lumen.openView(player, new Picture(lumen.canvas(4, 3)), ViewOptions.DEFAULT);
+            tick(env);
+            boolean during = view.shown();
+            for (int wait = 0; wait < 100 && !view.shown(); wait++) Thread.sleep(10);
+
+            if (!during && view.shown()) return true;
+
+            lumen.closeView(player);
+            tick(env);
+        }
+
+        return false;
     }
 
     private static void tick(Env env) {
