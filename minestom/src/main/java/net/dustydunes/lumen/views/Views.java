@@ -107,6 +107,8 @@ public final class Views {
 
     private final Map<UUID, MouseSteps> mice = new ConcurrentHashMap<>();
 
+    private final SightRules rules = new SightRules();
+
     private long now;
 
     public Views(ReentrantLock lock, MinestomWire wire, MapSender sender, Palette palette, int firstMapId, double pointerSpeed, int hoverLayers, String shadersNotice) {
@@ -242,7 +244,7 @@ public final class Views {
     }
 
     /**
-     * Every tick, under the lock: learn each player's mouse, show views whose pictures are out, keep seated players
+     * At the end of every tick, under the lock: learn each player's mouse, show views whose pictures are out, keep seated players
      * still, place clicks still waiting and tell contents where the pointer is.
      */
     public void tick(Collection<Player> online) {
@@ -269,6 +271,12 @@ public final class Views {
             this.drawPointer(view);
             if (this.now % 40 == 0) view.privateView.refresh(view.player);
         }
+
+        this.rules.apply();
+    }
+
+    SightRules rules() {
+        return this.rules;
     }
 
     /**
@@ -879,6 +887,8 @@ public final class Views {
                 log.error("Could not close {}'s view", view.player.getUsername(), e);
             }
         }
+
+        this.rules.apply();
     }
 
     /**
