@@ -24,7 +24,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>Hiding is the player's viewer rule ({@code Player.updateViewerRule}), set while the view is open and cleared after:
  * a host's own viewer rule for a seated player is replaced meanwhile. Entities that could push a held player (anything
- * living within two blocks: their client pushes itself away from what it overlaps) are hidden the same way.
+ * living within two blocks: their client pushes itself away from what it overlaps) are hidden the same way. The rule itself
+ * changes at the end of a tick ({@link SightRules}).
  */
 final class PrivateView {
 
@@ -36,21 +37,24 @@ final class PrivateView {
 
     private final boolean hideInView;
 
+    private final SightRules rules;
+
     private final Set<Entity> unseen = ConcurrentHashMap.newKeySet();
 
     private final Map<MapWall, Boolean> hidesWall = new IdentityHashMap<>();
 
     private boolean open;
 
-    PrivateView(MapWall wall, Pos camera, boolean hideInView) {
+    PrivateView(MapWall wall, Pos camera, boolean hideInView, SightRules rules) {
         this.wall = wall;
         this.camera = camera;
         this.hideInView = hideInView;
+        this.rules = rules;
     }
 
     void open(Player player) {
         this.open = true;
-        player.updateViewerRule(entity -> !this.unseen.contains(entity));
+        this.rules.change(() -> player.updateViewerRule(entity -> !this.unseen.contains(entity)));
         this.refresh(player);
     }
 
@@ -76,7 +80,7 @@ final class PrivateView {
             changed = true;
         }
 
-        if (changed) player.updateViewerRule();
+        if (changed) this.rules.change(player::updateViewerRule);
     }
 
     /**
@@ -85,7 +89,7 @@ final class PrivateView {
     void hide(Player player, Entity entity) {
         if (!this.open || entity == player || !this.unseen.add(entity)) return;
 
-        player.updateViewerRule();
+        this.rules.change(player::updateViewerRule);
     }
 
     /**
@@ -127,7 +131,7 @@ final class PrivateView {
     void close(Player player) {
         this.open = false;
         this.unseen.clear();
-        player.updateViewerRule(null);
+        this.rules.change(() -> player.updateViewerRule(null));
     }
 
     /**

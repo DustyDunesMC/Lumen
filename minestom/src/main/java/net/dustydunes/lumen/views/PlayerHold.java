@@ -76,11 +76,14 @@ final class PlayerHold {
 
     private final long seatedAt;
 
+    private final SightRules rules;
+
     private int heldSlot = -1;
 
     private boolean held;
 
-    PlayerHold(Player player) {
+    PlayerHold(Player player, SightRules rules) {
+        this.rules = rules;
         this.gameMode = player.getGameMode();
         this.flying = player.isFlying();
         this.allowFlying = player.isAllowFlying();
@@ -101,7 +104,7 @@ final class PlayerHold {
         player.setInvisible(true);
         player.sendPacket(new WindowItemsPacket(0, 0, Collections.nCopies(PlayerInventory.INVENTORY_SIZE, ItemStack.AIR), ItemStack.AIR));
         player.sendPackets(Weather.CLEAR.createIsRainingPacket(), Weather.CLEAR.createRainLevelPacket(), Weather.CLEAR.createThunderLevelPacket());
-        player.updateViewableRule(other -> false);
+        this.rules.change(() -> player.updateViewableRule(other -> false));
     }
 
     /**
@@ -161,7 +164,7 @@ final class PlayerHold {
         player.sendPackets(weather.createIsRainingPacket(), weather.createRainLevelPacket(), weather.createThunderLevelPacket());
 
         if (this.heldSlot >= 0) player.setHeldItemSlot((byte) this.heldSlot);
-        player.updateViewableRule(null);
+        this.rules.change(() -> player.updateViewableRule(null));
         this.held = false;
     }
 
