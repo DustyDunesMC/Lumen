@@ -184,8 +184,8 @@ final class OpenView implements View {
         this.seat = seat;
         this.returnTo = player.getPosition();
         this.entities = entities;
-        this.hold = new PlayerHold(player);
-        this.privateView = new PrivateView(wall, camera, !keeps);
+        this.hold = new PlayerHold(player, views.rules());
+        this.privateView = new PrivateView(wall, camera, !keeps, views.rules());
         this.layers = layers;
         this.layerFrames = layerFrames;
         this.deadline = now + 60;

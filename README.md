@@ -28,6 +28,8 @@ not MC GUI. resourcepack.ai did not make, approve or support it.
 - 2026-12-25: The pack no longer replaces the game's `position_tex_color` shader, which made mods that draw with it,
   such as Essential, fail in every frame. The client leaves the hotbar, hearts and crosshair out by itself, as it is
   told it is in spectator mode while a view is open.
+- 2026-12-26: A view changes who sees whom at the end of a server tick only. Doing so from the sender's thread could
+  leave the whole server waiting for a lock.
 
 ## License
 
