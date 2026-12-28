@@ -142,8 +142,32 @@ class ShadersTest {
         assertEquals(Shaders.Dialect.V26_2, Shaders.Dialect.of(776));
         assertEquals(Shaders.Dialect.V26_3, Shaders.Dialect.of(777));
         assertEquals(null, Shaders.Dialect.of(773));
-        assertEquals(null, Shaders.Dialect.of(778));
+        assertEquals(Shaders.Dialect.V26_4, Shaders.Dialect.of(778));
+        assertEquals(Shaders.Dialect.V26_4, Shaders.Dialect.of(779));
+        assertEquals(null, Shaders.Dialect.of(780));
         assertEquals(null, Shaders.Dialect.of(-1));
+    }
+
+    /**
+     * 26.4 compiles text with AFFECTED_BY_FOG_AND_LIGHT for world text with fog and nothing else: no IS_GUI or
+     * IS_SEE_THROUGH may be left, GUI text is told apart by the projection in both halves, and its post effects use
+     * the renamed screen vertex shader.
+     */
+    @Test
+    void the264TextShadersDecideGuiByTheProjection() {
+        for (String s : new String[]{Shaders.textVsh(Shaders.Dialect.V26_4, PALETTE), Shaders.textFsh(Shaders.Dialect.V26_4, PALETTE)}) {
+            assertFalse(s.contains("IS_GUI"), s);
+            assertFalse(s.contains("IS_SEE_THROUGH"), s);
+            assertTrue(s.contains("AFFECTED_BY_FOG_AND_LIGHT"), s);
+            assertTrue(s.contains("bool mcb_gui() { return ProjMat[3][3] == 1.0; }"), s);
+        }
+        assertTrue(Shaders.textFsh(Shaders.Dialect.V26_4, PALETTE).contains("#include <minecraft:projection.glsl>"));
+        assertTrue(Shaders.textVsh(Shaders.Dialect.V26_3, PALETTE).contains("#ifdef IS_GUI"));
+        for (String chain : new String[]{Shaders.overlayChain(Shaders.Dialect.V26_4), Shaders.menuBlurChain(Shaders.Dialect.V26_4)}) {
+            assertFalse(chain.contains("minecraft:core/screenquad"), chain);
+            assertTrue(chain.contains("minecraft:core/screentriangle"), chain);
+        }
+        assertFalse(Shaders.overlayChain(Shaders.Dialect.V26_3).contains("screentriangle"));
     }
 
     /**
@@ -170,34 +194,25 @@ class ShadersTest {
     /**
      * Our text shaders declare exactly vanilla's varyings, every dialect: what text.vsh tells text.fsh rides in vanilla's
      * own vertexColor (Shaders.ENCODED_VIEW). So either half of ours links with anybody's other half; a pack whose two
-     * halves do not link is dropped whole by the client. position_tex_color has varyings of its own, so both its halves
-     * always ship, and they must agree with each other.
+     * halves do not link is dropped whole by the client.
      */
     @Test
     void ourShadersDeclareOnlyVanillasVaryings() {
         for (Shaders.Dialect d : Shaders.Dialect.values()) {
             assertEquals(varyings(Shaders.vanillaTextVsh(d)), varyings(Shaders.textVsh(d, PALETTE)), d + " text.vsh");
             assertEquals(varyings(Shaders.vanillaTextFsh(d)), varyings(Shaders.textFsh(d, PALETTE)), d + " text.fsh");
-            assertEquals(varyings(Shaders.positionTexColorVsh(d)).stream().filter(v -> v.matches(".*\\bout\\b.*")).map(v -> v.replaceFirst("\\bout\\b", "in")).toList(),
-                    varyings(Shaders.positionTexColorFsh(d)).stream().filter(v -> !v.contains("fragColor")).toList(),
-                    d + " position_tex_color's halves");
         }
     }
 
-    /** Both halves of position_tex_color are in the pack for every dialect, so Dialog Engine's pair never meets half of ours. */
+    /**
+     * Mods draw their own pictures with position_tex_color through pipelines that lack blocks of ours, and the game then
+     * refuses the shader in every frame, so the pack leaves it alone in every version.
+     */
     @Test
-    void positionTexColorShipsBothHalves() throws Exception {
+    void leavesTheSpriteShaderToTheGame() throws Exception {
         byte[] zip = new PackBuilder(PALETTE).build().bytes();
-        java.util.Set<String> files = new java.util.HashSet<>();
         try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
-            for (java.util.zip.ZipEntry entry; (entry = in.getNextEntry()) != null; ) files.add(entry.getName());
-        }
-        for (Shaders.Dialect d : Shaders.Dialect.values()) {
-            String prefix = PackBuilder.overlayOf(d) + "/";
-            for (String half : java.util.List.of("vsh", "fsh")) {
-                String path = prefix + "assets/minecraft/shaders/core/position_tex_color." + half;
-                assertTrue(files.contains(path), d + " lacks " + path + " in " + files);
-            }
+            for (java.util.zip.ZipEntry entry; (entry = in.getNextEntry()) != null; ) assertFalse(entry.getName().contains("position_tex_color"), entry.getName());
         }
     }
 
@@ -273,12 +288,12 @@ class ShadersTest {
             for (String s : new String[]{Shaders.overlayTakeFsh(d), Shaders.overlayBlurFsh(d), Shaders.overlayMaskFsh(d), Shaders.overlayComposeFsh(d),
                     Shaders.overlayOutlineFsh(d)}) {
                 assertFalse(s.contains("@"), "a placeholder was left in " + s);
-                assertEquals(d == Shaders.Dialect.V26_3, s.contains("layout(location = 0) out vec4 fragColor;"), s);
+                assertEquals(d.vulkan(), s.contains("layout(location = 0) out vec4 fragColor;"), s);
             }
             for (String s : new String[]{Shaders.overlayTakeVsh(d), Shaders.overlayBlurVsh(d), Shaders.overlaySignedVsh(d, "InSampler")}) {
                 assertFalse(s.contains("@"), "a placeholder was left in " + s);
-                assertEquals(d == Shaders.Dialect.V26_3, s.contains("gl_VertexIndex"), s);
-                assertEquals(d == Shaders.Dialect.V26_3, s.contains("layout(location = 0) out vec2 texCoord;"), s);
+                assertEquals(d.vulkan(), s.contains("gl_VertexIndex"), s);
+                assertEquals(d.vulkan(), s.contains("layout(location = 0) out vec2 texCoord;"), s);
             }
         }
         assertFalse(Shaders.cloudsVsh().contains("@"));
@@ -396,7 +411,7 @@ class ShadersTest {
         for (Shaders.Dialect d : Shaders.Dialect.values()) {
             for (String s : new String[]{Shaders.pointerFindFsh(d), Shaders.pointerGrowFsh(d), Shaders.pointerFillFsh(d)}) {
                 assertFalse(s.contains("@"), "a placeholder was left in " + s);
-                assertEquals(d == Shaders.Dialect.V26_3, s.contains("layout(location = 0) in vec2 texCoord;"), s);
+                assertEquals(d.vulkan(), s.contains("layout(location = 0) in vec2 texCoord;"), s);
             }
             // The code goes on the pointer in both versions, outside 26.3's order-independent transparency.
             assertTrue(Shaders.textFsh(d, PALETTE).contains("c.rgb = mcb_pointer_code(c.rgb);"));
@@ -404,7 +419,7 @@ class ShadersTest {
     }
 
     /**
-     * Writes every text and position_tex_color shader, per dialect, to build/shader-dump/, for a compile and link on a
+     * Writes every text shader, per dialect, to build/shader-dump/, for a compile and link on a
      * real driver (the GPU check described in NOTES.md); asserts nothing itself.
      */
     @Test
@@ -415,8 +430,6 @@ class ShadersTest {
             java.nio.file.Files.createDirectories(out);
             java.nio.file.Files.writeString(out.resolve("text.vsh"), Shaders.textVsh(d, PALETTE));
             java.nio.file.Files.writeString(out.resolve("text.fsh"), Shaders.textFsh(d, PALETTE));
-            java.nio.file.Files.writeString(out.resolve("position_tex_color.vsh"), Shaders.positionTexColorVsh(d));
-            java.nio.file.Files.writeString(out.resolve("position_tex_color.fsh"), Shaders.positionTexColorFsh(d));
         }
     }
 }

@@ -11,7 +11,7 @@ scrolling, sounds and some form controls work in game. A page can also run JavaS
 Below the pages sits a framework that draws any picture on walls and in fullscreen views and reports the player's
 mouse, clicks and keys.
 
-Lumen needs Minestom `2026.12.07a-26.3` (Minecraft 26.3) and Java 25. Players need Lumen's resource pack. Lumen builds
+Lumen needs Minestom `2026.12.17a-26.4.1` (Minecraft 26.4.1) and Java 25. Players need Lumen's resource pack. Lumen builds
 the pack and can serve it over HTTP itself.
 
 ## Modifications
@@ -21,6 +21,15 @@ not MC GUI. resourcepack.ai did not make, approve or support it.
 
 - 2026-12-11: Lumen's own code switches to American spelling (color, center), and the default pack prompt now
   says "full color". Code kept from MC GUI keeps its spelling.
+- 2026-12-20: Lumen moves to Minecraft 26.4.1 and Minestom `2026.12.17a-26.4.1`. The pack has shaders for 26.4 at its
+  root, and those for 26.3 in an overlay of their own.
+- 2026-12-25: An overlay opens as soon as the client has shown it drew the world without the panel, where it used
+  to wait at least 100 ms.
+- 2026-12-25: The pack no longer replaces the game's `position_tex_color` shader, which made mods that draw with it,
+  such as Essential, fail in every frame. The client leaves the hotbar, hearts and crosshair out by itself, as it is
+  told it is in spectator mode while a view is open.
+- 2026-12-26: A view changes who sees whom at the end of a server tick only. Doing so from the sender's thread could
+  leave the whole server waiting for a lock.
 
 ## License
 

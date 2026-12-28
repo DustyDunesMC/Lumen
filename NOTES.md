@@ -1224,6 +1224,13 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
   100 ms after the client had the signature (`Views.taken`, the round trip
   counting towards it): the client must have drawn a frame with the glowing
   switch before the panel reaches it, or the panel is in the picture taken.
+  A client can prove that sooner (Lumen, 2026-12-25): it handles every packet
+  it has, then ticks, then draws (`Minecraft.runTick`). A pong alone proves no
+  frame, since a client busy with a burst answers pings that come in meanwhile
+  before it draws. A tick that ends after the pong does, so the first tick end
+  after the take's pong sends a second ping, and the first after that one's
+  pong sends the panel (`Views.drewFrame`). The keep goes at whichever comes
+  first, so a slow connection never waits for the second round trip.
   If the ping never comes back the keep waits out `KEEP_TIMEOUT` (1 s): an
   overlay then opens exactly a second after the command, the world plain for
   that second (a server owner, 2026-10-27, on localhost). A plugin that drops pongs
@@ -1688,6 +1695,18 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
   - **What is hidden from a seated player** goes through their viewer rule (`Player.updateViewerRule`), and the seated
     player is hidden from everybody through their viewable rule; a host's own rules for that player are replaced while
     the view is open.
+  - **The HUD is hidden by the client's own mode, not by a shader** (2026-12-25). Upstream's `position_tex_color` read
+    "seated" from `Globals`. Mods draw their own pictures with that shader through pipelines without `Globals`
+    (Essential's UniversalCraft: dynamic transforms, projection and Sampler0 only), and 26.4's `PipelineBuilder` refuses
+    a shader that declares a block its pipeline lacks ("Unable to find shader defined uniform (Globals)"). It keeps no
+    failed pipeline, so it compiled and logged again for every picture in every frame. Nothing the shader can read
+    without `Globals` tells a seated player, and no define tells the game's pipeline from a mod's. So the pack leaves the
+    shader alone, and `PlayerHold` sends a game mode packet that says spectator. `Hud` reads that mode
+    (`MultiPlayerGameMode.localPlayerMode`) and draws no hotbar, hearts, experience or crosshair; the wheel, the number
+    keys, drop, swap and passing through blocks read `Player.isSpectator`, which is the player list's mode and stays
+    adventure. A left click arrives as `ClientSpectatorActionPacket` with no swing. What the shader hid besides those is
+    no longer hidden: the vignette, minimap mods' pictures and the in-wall, underwater and fire overlays. What this file
+    says above about `position_tex_color` is upstream's.
   - **Invisible is a flag, not only an effect.** The client leaves out the first-person arm when the entity's invisible
     flag is set; vanilla servers set it from the effect, Minestom does not, so `PlayerHold` sets both (seen in a 26.3
     client: the arm showed in the first test). A held item is drawn whatever the flag, so the client is sent an empty

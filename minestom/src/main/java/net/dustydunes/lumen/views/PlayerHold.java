@@ -11,6 +11,7 @@ import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.Weather;
 import net.minestom.server.inventory.PlayerInventory;
 import net.minestom.server.item.ItemStack;
+import net.minestom.server.network.packet.server.play.ChangeGameStatePacket;
 import net.minestom.server.network.packet.server.play.WindowItemsPacket;
 import net.minestom.server.potion.Potion;
 import net.minestom.server.potion.PotionEffect;
@@ -30,6 +31,12 @@ import java.util.List;
  * Vanilla servers set the flag from the effect; Minestom does not, so both are set here. A held item is drawn whatever
  * the flag, so the client is sent an empty inventory while the player sits, and the real one when they get up: the
  * server keeps the items, and scrolling the hotbar pops up no item's name over the view.
+ *
+ * <p>The hotbar, hearts, experience bar and crosshair are hidden by the client itself: it draws none of them in spectator
+ * mode. A client keeps its own mode twice. The one the game mode packet sets decides what it draws and that a left click
+ * is a spectator's; the one in the player list decides what the wheel, the number keys and the drop key do, and whether
+ * it passes through blocks. So the packet says spectator while the server and the player list keep adventure mode, and
+ * everything but the left click arrives as usual. No shader is needed, so no mod's drawing can break it.
  *
  * <p>Held for a client-placed pointer, nothing they press moves their eye. Their client is told they fly, at a flying
  * speed of nothing, and cannot stop: with their feet in the air a player otherwise moves 0.02 a tick for each movement
@@ -69,11 +76,14 @@ final class PlayerHold {
 
     private final long seatedAt;
 
+    private final SightRules rules;
+
     private int heldSlot = -1;
 
     private boolean held;
 
-    PlayerHold(Player player) {
+    PlayerHold(Player player, SightRules rules) {
+        this.rules = rules;
         this.gameMode = player.getGameMode();
         this.flying = player.isFlying();
         this.allowFlying = player.isAllowFlying();
@@ -84,16 +94,17 @@ final class PlayerHold {
     }
 
     /**
-     * Seats [player]: adventure mode, invisible (which also hides their first-person arm), clear weather for them alone
+     * Seats [player]: adventure mode, no HUD, invisible (which also hides their first-person arm), clear weather for them alone
      * (rain and snow are drawn between the camera and the picture), and hidden from every other player.
      */
     void seat(Player player) {
         player.setGameMode(GameMode.ADVENTURE);
+        showMode(player, GameMode.SPECTATOR);
         player.addEffect(new Potion(PotionEffect.INVISIBILITY, 0, Potion.INFINITE_DURATION, 0));
         player.setInvisible(true);
         player.sendPacket(new WindowItemsPacket(0, 0, Collections.nCopies(PlayerInventory.INVENTORY_SIZE, ItemStack.AIR), ItemStack.AIR));
         player.sendPackets(Weather.CLEAR.createIsRainingPacket(), Weather.CLEAR.createRainLevelPacket(), Weather.CLEAR.createThunderLevelPacket());
-        player.updateViewableRule(other -> false);
+        this.rules.change(() -> player.updateViewableRule(other -> false));
     }
 
     /**
@@ -126,11 +137,13 @@ final class PlayerHold {
 
     /**
      * Puts back everything {@link #seat} and {@link #hold} changed, whether or not they ran: safe on every way out. Their
-     * own invisibility comes back with what is left of its time, as sitting does not stop its clock.
+     * own invisibility comes back with what is left of its time, as sitting does not stop its clock. Their client is told its
+     * mode apart from the change, which a host's listener can cancel, so nobody is left without a HUD.
      */
     void release(Player player) {
         removeModifiers(player);
         player.setGameMode(this.gameMode);
+        showMode(player, player.getGameMode());
         player.setAllowFlying(this.allowFlying);
         player.setFlying(this.flying);
         player.setFlyingSpeed(this.flyingSpeed);
@@ -151,12 +164,16 @@ final class PlayerHold {
         player.sendPackets(weather.createIsRainingPacket(), weather.createRainLevelPacket(), weather.createThunderLevelPacket());
 
         if (this.heldSlot >= 0) player.setHeldItemSlot((byte) this.heldSlot);
-        player.updateViewableRule(null);
+        this.rules.change(() -> player.updateViewableRule(null));
         this.held = false;
     }
 
     boolean held() {
         return this.held;
+    }
+
+    private static void showMode(Player player, GameMode mode) {
+        player.sendPacket(new ChangeGameStatePacket(ChangeGameStatePacket.Reason.CHANGE_GAMEMODE, mode.ordinal()));
     }
 
     private static void removeModifiers(Player player) {
