@@ -1709,8 +1709,9 @@ Reading a position, a world or a UUID is fine from anywhere. How MC GUI copes, a
     says above about `position_tex_color` is upstream's.
   - **Invisible is a flag, not only an effect.** The client leaves out the first-person arm when the entity's invisible
     flag is set; vanilla servers set it from the effect, Minestom does not, so `PlayerHold` sets both (seen in a 26.3
-    client: the arm showed in the first test). A held item is drawn whatever the flag, so the client is sent an empty
-    inventory while the player sits and the real one on close.
+    client: the arm showed in the first test). A held item is drawn whatever the flag, but not in
+    spectator mode, so the client keeps its inventory while the player sits. It used to be sent an empty one. That looked
+    like losing everything, and a creative client tells the server what it has in every slot.
   - **A view's changes to its player go out as one bundle** (`MinestomWire.bundled`): game mode, abilities, attributes and
     the teleport to the seat are each their own packet in Minestom, and applied a frame apart the client's view zoomed
     in and out as a view opened (the screen flickered in the first 26.3 test). Upstream wrote the abilities and
