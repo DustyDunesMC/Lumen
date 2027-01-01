@@ -30,6 +30,7 @@ not MC GUI. resourcepack.ai did not make, approve or support it.
   told it is in spectator mode while a view is open.
 - 2026-12-26: A view changes who sees whom at the end of a server tick only. Doing so from the sender's thread could
   leave the whole server waiting for a lock.
+- 2027-01-01: A view leaves its player's inventory alone. Their client used to show it empty while a view was open.
 
 ## License
 

@@ -119,7 +119,7 @@ class LumenViewsTest {
     }
 
     @Test
-    void aSeatedPlayersClientSeesAnEmptyInventoryAndGetsItBackOnClose(Env env) {
+    void aSeatedPlayersClientHearsNothingAboutTheirInventory(Env env) {
         try (Lumen lumen = lumen()) {
             var connection = env.createConnection();
             Player player = connection.connect(env.createFlatInstance(), STANDING);
@@ -131,9 +131,7 @@ class LumenViewsTest {
             awaitShown(env, view);
             lumen.closeView(player);
 
-            List<WindowItemsPacket> sent = inventories.collect();
-            assertTrue(sent.getFirst().items().stream().allMatch(ItemStack::isAir), "seated, the hand holds nothing the client can draw");
-            assertEquals(Material.DIAMOND_SWORD, sent.getLast().items().get(36).material(), "the real hotbar comes back");
+            assertTrue(inventories.collect().isEmpty(), "a creative client would tell the server that an emptied inventory is empty");
             assertEquals(Material.DIAMOND_SWORD, player.getInventory().getItemStack(0).material(), "the server never lost it");
             assertFalse(player.isInvisible());
         }

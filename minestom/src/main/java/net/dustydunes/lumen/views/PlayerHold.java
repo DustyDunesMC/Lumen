@@ -9,28 +9,24 @@ import net.minestom.server.entity.attribute.AttributeModifier;
 import net.minestom.server.entity.attribute.AttributeOperation;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.Weather;
-import net.minestom.server.inventory.PlayerInventory;
-import net.minestom.server.item.ItemStack;
 import net.minestom.server.network.packet.server.play.ChangeGameStatePacket;
-import net.minestom.server.network.packet.server.play.WindowItemsPacket;
 import net.minestom.server.potion.Potion;
 import net.minestom.server.potion.PotionEffect;
 import net.minestom.server.potion.TimedPotion;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Collections;
 import java.util.List;
 
 /**
  * What a view changes about its player while they sit, kept as it was so closing puts it back exactly: game mode, the
- * abilities and attributes that hold them still, their own invisibility, the weather they see, their hotbar slot, what
- * their client shows of their inventory and who can see them.
+ * abilities and attributes that hold them still, their own invisibility, the weather they see, their hotbar slot
+ * and who can see them. Their inventory stays as it is, on their own client too.
  *
  * <p>Invisibility is two things to a client: the effect, and the entity's invisible flag, which is what it reads to leave
  * out the first-person arm ({@code ItemInHandRenderer}: an empty hand is drawn only for a player who is not invisible).
  * Vanilla servers set the flag from the effect; Minestom does not, so both are set here. A held item is drawn whatever
- * the flag, so the client is sent an empty inventory while the player sits, and the real one when they get up: the
- * server keeps the items, and scrolling the hotbar pops up no item's name over the view.
+ * the flag, but not in spectator mode ({@code GameRenderer.renderItemInHand}), and neither is the name of an item they
+ * scroll to.
  *
  * <p>The hotbar, hearts, experience bar and crosshair are hidden by the client itself: it draws none of them in spectator
  * mode. A client keeps its own mode twice. The one the game mode packet sets decides what it draws and that a left click
@@ -102,7 +98,6 @@ final class PlayerHold {
         showMode(player, GameMode.SPECTATOR);
         player.addEffect(new Potion(PotionEffect.INVISIBILITY, 0, Potion.INFINITE_DURATION, 0));
         player.setInvisible(true);
-        player.sendPacket(new WindowItemsPacket(0, 0, Collections.nCopies(PlayerInventory.INVENTORY_SIZE, ItemStack.AIR), ItemStack.AIR));
         player.sendPackets(Weather.CLEAR.createIsRainingPacket(), Weather.CLEAR.createRainLevelPacket(), Weather.CLEAR.createThunderLevelPacket());
         this.rules.change(() -> player.updateViewableRule(other -> false));
     }
@@ -157,7 +152,6 @@ final class PlayerHold {
         }
 
         player.setInvisible(this.invisible);
-        player.getInventory().update(player);
 
         Instance instance = player.getInstance();
         Weather weather = instance == null ? Weather.CLEAR : instance.getWeather();
